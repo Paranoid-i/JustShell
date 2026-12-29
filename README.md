@@ -10,11 +10,11 @@
 把手机 / 平板截图一键合成为带真实机身边框与可调留白的展示图，保存到相册或直接分享给好友。
 </p>
 
-<p align="center"><code>3.0.0</code> · <code>versionCode 93</code> · Android 5.0+（API 21） · 约 3MB · 无广告 · 无联网权限</p>
+<p align="center"><code>3.0.1</code> · <code>versionCode 94</code> · Android 5.0+（API 21） · 约 3MB · 无广告 · 无联网权限</p>
 
 <p align="center">
   <a href="https://github.com/Paranoid-i/JustShell/releases/latest">
-    <img src="https://img.shields.io/badge/Download-JustShell%203.0.0-3B82F6?style=for-the-badge&logo=android&logoColor=white" alt="Download APK">
+    <img src="https://img.shields.io/badge/Download-JustShell%203.0.1-3B82F6?style=for-the-badge&logo=android&logoColor=white" alt="Download APK">
   </a>
   <a href="https://github.com/Paranoid-i/JustShell/blob/main/LICENSE">
     <img src="https://img.shields.io/badge/License-MIT-111827?style=for-the-badge" alt="License: MIT">
@@ -37,22 +37,23 @@
 - **三种留白底色**：智能取色（从截图边缘延伸柔和渐变）、纯白、纯黑；导出时可选择留白大小。
 - **高倍清晰导出**：按输入截图分辨率同步放大渲染，高倍缩放导出无损 PNG，文字不压缩发虚。
 - **保存与分享**：一键保存到相册；应用内直接分享给微信好友，支持小米互传 / OPPO 互传等局域网互传；也可从相册 / 其他 App 分享图片到 Just Shell，自动套壳并拉起分享面板。
-- **3.0 AGSL 玻璃界面**：按钮、留白开关、机型选择与弹出菜单全部使用 Android 原生 **AGSL（RuntimeShader）** 在应用层自绘柔光 / 折射玻璃，不依赖 ROM 系统模糊，跨版本与跨机型表现一致；低版本自动回退稳定的软件玻璃实现。
+- **3.0 AGSL 极简光学玻璃界面**：按钮、留白开关、机型选择与弹出菜单全部使用 Android 原生 **AGSL（RuntimeShader）** 在应用层自绘低透明基底 + 0.75dp 对角菲涅尔描边 + 暗蓝环境光，不依赖 ROM 系统模糊，跨版本与跨机型表现一致；低版本自动回退同一套规范的软件玻璃实现。
+- **按压微动效**：所有玻璃按钮、留白圆钮、机型胶囊与菜单选项按下立即缩小并提亮描边，抬起过冲回弹。
 - **完全离线**：未申请 `INTERNET` 权限，图片只在本地处理。
 
 ## 下载与安装
 
-1. 前往 [Releases](../../releases/latest) 下载最新 `JustShell.apk`（当前为 `3.0.0`，`versionCode 93`）。
+1. 前往 [Releases](../../releases/latest) 下载最新 `JustShell.apk`（当前为 `3.0.1`，`versionCode 94`）。
 2. 在 Android 设备上允许安装未知来源应用后安装。
 3. 首次打开默认进入工作台；点击右上角机型胶囊可切换设备外壳，点击「选择截图」导入图片。
 
 > 系统要求：Android 5.0（API 21）及以上。Android 13（API 33）及以上启用 AGSL 玻璃渲染；
 > 低版本、无硬件加速或 shader 不可用时自动使用软件缓存玻璃回退，功能不受影响。
 
-校验值（3.0.0 APK）：
+校验值（3.0.1 APK）：
 
 ```text
-SHA-256  d9cfe7a42e0f1d185ac9018855b37c226304b4dccf49df557347f39fa64a1c62
+SHA-256  11a5966c6af5012bc453b92c4dc93d468f8da1567cfe121cc48ebf6543cbd2f2
 Size     3,082,738 bytes
 ```
 
@@ -134,10 +135,10 @@ bash build.sh
 
 ## 3.0 技术说明：AGSL 柔光 / 折射玻璃
 
-3.0.0 把原来依赖局部软件位图与少量系统模糊的界面材质，统一改为应用层 AGSL 渲染：
+3.0 系列把原来依赖局部软件位图与少量系统模糊的界面材质，统一改为应用层 AGSL 渲染；3.0.1 进一步收敛为「低透明基底 + 极细对角菲涅尔高光 + 微弱环境光」极简暗色光学玻璃规范：
 
 - **`GlassSpec`**：按深 / 浅色、普通 / 主按钮 / 选中 / 浮层面板 / 禁用、按压态生成统一材质参数
-  （上色、受光边线、底部内发光、柔光、模糊半径、折射强度、圆角倒角宽度）。
+  （低透明基底、对角菲涅尔描边三段透明度、暗蓝环境光、按压提亮、模糊半径、折射强度与倒角宽度）。
 - **`GlassBackdrop`**：`WorkbenchLayout` 单独绘制工作台背景（底色 + 中心径向光 + 20dp 点阵），
   以 1/3 分辨率缓存为静态底图；每个玻璃控件按其在屏幕上的位置裁出一张带安全边距的小采样图，
   不创建全屏大图，也不会把按钮自身内容采样进去形成“自折射”。
@@ -145,7 +146,9 @@ bash build.sh
   1. 圆角矩形 SDF 与 1px 抗锯齿覆盖率；
   2. 边缘折射：按到边缘的距离计算透镜权重，沿法线向外偏移采样坐标；
   3. 17 点双环模糊采样背景；
-  4. 叠加上色、顶部 / 左侧柔光、底部内发光、随位置渐变的受光边线与按压叠层。
+  4. 叠加暗色 White 6%~10% 低透明基底、极微弱冷灰蓝渐变与底部环境蓝光；
+  5. 0.75dp 对角线菲涅尔描边：左上 White 38% → 中段 White 4% → 右下 White 16%；
+  6. 按压时整面微亮、描边增强；按钮同步做 0.94~0.97 的按下缩放与过冲回弹。
 - **`GlassDrawable`**：API 33+ 且硬件加速时优先走 AGSL；否则回退到原软件缓存磨砂玻璃。
   浮层菜单的 `PopupWindow` 子 View 也按屏幕坐标从主窗口工作台底图裁切采样，保证弹窗打开后
   与底层背景连贯。

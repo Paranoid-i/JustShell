@@ -69,7 +69,7 @@ public class GlassDrawable extends Drawable {
         glow.setStyle(Paint.Style.FILL);
         rim.setStyle(Paint.Style.STROKE);
         pressPaint.setStyle(Paint.Style.FILL);
-        rim.setStrokeWidth(Math.max(1f, density));
+        rim.setStrokeWidth(Math.max(0.75f, 0.75f * density));
     }
 
     /** 非背景 Drawable（按钮/自绘 View 手动 draw）时由宿主显式注入，用于取屏幕位置采样背景。 */
@@ -198,17 +198,24 @@ public class GlassDrawable extends Drawable {
         pendingRecycleCrop = null;
     }
 
-    /** 回退：本地软件位图磨砂玻璃（与旧版观感一致）。 */
+    /** 回退：本地软件位图光学玻璃（暗色同样使用低透明基底 + 0.75dp 对角菲涅尔描边）。 */
     private void drawFallback(Canvas canvas) {
         Rect b = getBounds();
         if (cache == null || cache.isRecycled()) buildCache();
         if (cache != null) canvas.drawBitmap(cache, offsetX, offsetY, bitmapPaint);
         if (pressed && !muted) {
-            if (primary) pressPaint.setColor(dark ? 0x22000000 : 0x33FFFFFF);
-            else pressPaint.setColor(dark ? 0x18FFFFFF : 0x12000000);
+            GlassSpec spec = GlassSpec.create(density, dark, selected, accent, muted,
+                    panel, primary, true);
+            pressPaint.setColor(spec.pressColor);
             canvas.save();
             canvas.translate(offsetX, offsetY);
             canvas.drawPath(rectPath, pressPaint);
+            if (spec.rimWidthPx > 0) {
+                rim.setStrokeWidth(spec.rimWidthPx);
+                rim.setShader(null);
+                rim.setColor(GlassSpec.argb(spec.rimColor, 0.20f));
+                canvas.drawPath(innerPath, rim);
+            }
             canvas.restore();
         }
     }
@@ -223,63 +230,40 @@ public class GlassDrawable extends Drawable {
         if (w <= 0 || h <= 0) return;
         Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(bmp);
-
-        int fillColor;
-        if (muted) {
-            fillColor = dark ? 0x0AFFFFFF : 0x66FFFFFF;
-        } else if (primary) {
-            fillColor = dark ? 0x3D3B82F6 : 0xFF1E293B;
-        } else if (panel) {
-            if (selected) fillColor = dark ? 0x363B82F6 : 0x2E3B82F6;
-            else fillColor = dark ? 0xE0161A24 : 0xE0F5F7FB;
-        } else if (dark) {
-            if (selected) fillColor = 0x3D3B82F6;
-            else if (accent) fillColor = 0x1AFFFFFF;
-            else fillColor = 0x0FFFFFFF;
-        } else {
-            if (selected) fillColor = 0x334A8DFF;
-            else if (accent) fillColor = 0xE6FFFFFF;
-            else fillColor = 0xF2FFFFFF;
-        }
+        GlassSpec spec = GlassSpec.create(density, dark, selected, accent, muted,
+                panel, primary, false);
 
         cv.save();
         cv.clipPath(rectPath);
         fill.setShader(null);
-        fill.setColor(fillColor);
+        fill.setColor(spec.tintColor);
         cv.drawRect(rect, fill);
-        if (accent && !muted) {
-            int blue = dark ? 0x333B82F6 : 0x263B82F6;
-            glow.setShader(new LinearGradient(0, rect.bottom - rect.height() * 0.58f,
-                    0, rect.bottom, 0x003B82F6, blue, Shader.TileMode.CLAMP));
+        // 极微弱冷灰蓝竖向渐变
+        if (spec.baseGradient > 0f) {
+            int cool = GlassSpec.argb(0x94BDFF, spec.baseGradient);
+            glow.setShader(new LinearGradient(0, rect.top, 0, rect.bottom,
+                    cool, 0x0094BDFF, Shader.TileMode.CLAMP));
+            cv.drawRect(rect, glow);
+        }
+        // 底部微弱环境光
+        int glowA = (spec.glowColor >>> 24) & 255;
+        if (glowA > 0) {
+            int g = spec.glowColor;
+            int gClear = g & 0x00FFFFFF;
+            glow.setShader(new LinearGradient(0, rect.top + rect.height() * 0.45f,
+                    0, rect.bottom, gClear, g, Shader.TileMode.CLAMP));
             cv.drawRect(rect, glow);
         }
         cv.restore();
 
         if (!muted) {
-            int topC, botC;
-            if (primary) {
-                topC = dark ? 0x7360A5FA : 0x40FFFFFF;
-                botC = dark ? 0x2860A5FA : 0x14FFFFFF;
-            } else if (panel) {
-                if (selected) {
-                    topC = dark ? 0xCC3B82F6 : 0x993B82F6;
-                    botC = dark ? 0x443B82F6 : 0x223B82F6;
-                } else {
-                    topC = dark ? 0x66FFFFFF : 0x26000000;
-                    botC = dark ? 0x1FFFFFFF : 0x0F000000;
-                }
-            } else if (selected) {
-                topC = dark ? 0xAA3B82F6 : 0x993B82F6;
-                botC = dark ? 0x223B82F6 : 0x22000000;
-            } else if (dark) {
-                topC = accent ? 0x52FFFFFF : 0x38FFFFFF;
-                botC = accent ? 0x10FFFFFF : 0x0AFFFFFF;
-            } else {
-                topC = accent ? 0x333B82F6 : 0x12000000;
-                botC = accent ? 0x143B82F6 : 0x0D000000;
-            }
-            rim.setShader(new LinearGradient(0, rect.top, 0, rect.bottom,
-                    topC, botC, Shader.TileMode.CLAMP));
+            // 0.75dp 对角线菲涅尔描边：左上 → 中段 → 右下
+            rim.setStrokeWidth(spec.rimWidthPx);
+            int c0 = GlassSpec.argb(spec.rimColor, spec.rimAlphaStart);
+            int c1 = GlassSpec.argb(spec.rimColor, spec.rimAlphaMid);
+            int c2 = GlassSpec.argb(spec.rimColor, spec.rimAlphaEnd);
+            rim.setShader(new LinearGradient(rect.left, rect.top, rect.right, rect.bottom,
+                    new int[]{c0, c1, c2}, new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
             cv.drawPath(innerPath, rim);
         }
         cache = bmp;

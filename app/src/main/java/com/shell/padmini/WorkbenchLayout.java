@@ -47,6 +47,23 @@ public class WorkbenchLayout extends LinearLayout {
                 new float[]{0f, 1f}, Shader.TileMode.CLAMP));
         paint.setStyle(Paint.Style.FILL);
         canvas.drawRect(0, 0, w, h, paint);
+        // 底部操作区背后的暗蓝环境光：让低透明度按钮的模糊 / 折射有可感知的光源
+        float bx = w * 0.5f;
+        float by = h - getPaddingBottom() - 64f * d;
+        paint.setShader(new RadialGradient(bx, by, 235f * d,
+                darkUi ? new int[]{0x2B1D4ED8, 0x000A0B0E}
+                        : new int[]{0x163B82F6, 0x00F4F6FA},
+                new float[]{0f, 1f}, Shader.TileMode.CLAMP));
+        canvas.drawRect(0, 0, w, h, paint);
+        // 右上角机型胶囊背后的微弱冷蓝光
+        float tx = w - getPaddingRight() - 84f * d;
+        float ty = 62f * d;
+        paint.setShader(new RadialGradient(tx, ty, 150f * d,
+                darkUi ? new int[]{0x241E40A8, 0x000A0B0E}
+                        : new int[]{0x123B82F6, 0x00F4F6FA},
+                new float[]{0f, 1f}, Shader.TileMode.CLAMP));
+        canvas.drawRect(0, 0, w, h, paint);
+        paint.setShader(null);
         // 极低透明度点阵网格（约 5%），不干扰选图后的色彩判断
         paint.setShader(null);
         paint.setColor(darkUi ? 0x0DFFFFFF : 0x0D000000);

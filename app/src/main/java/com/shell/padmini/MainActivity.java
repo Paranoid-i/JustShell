@@ -42,6 +42,7 @@ import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.view.animation.DecelerateInterpolator;
+import android.view.animation.OvershootInterpolator;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
 import android.view.View;
@@ -228,6 +229,7 @@ public class MainActivity extends Activity {
                 showModelList();
             }
         });
+        installPressFeedback(modelBtn, 0.955f, 1f);
 
         content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
@@ -516,6 +518,40 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(widthDp), dp(48));
         lp.setMargins(dp(10), 0, 0, 0);
         return lp;
+    }
+
+    /** 为背景为玻璃 Drawable / 无常驻背景的按钮加上按下缩小、抬起回弹的即时光学反馈。 */
+    private void installPressFeedback(final View v, final float downScale, final float downAlpha) {
+        if (v == null) return;
+        v.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override
+            public void onLayoutChange(View view, int l, int t, int r, int b,
+                                       int ol, int ot, int or, int ob) {
+                view.setPivotX(view.getWidth() * 0.5f);
+                view.setPivotY(view.getHeight() * 0.5f);
+            }
+        });
+        v.setOnTouchListener(new View.OnTouchListener() {
+            @Override
+            public boolean onTouch(View view, MotionEvent e) {
+                int action = e.getActionMasked();
+                if (action == MotionEvent.ACTION_DOWN) {
+                    view.animate().cancel();
+                    view.animate().scaleX(downScale).scaleY(downScale).alpha(downAlpha)
+                            .setDuration(70)
+                            .setInterpolator(new DecelerateInterpolator())
+                            .start();
+                } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                    long dur = action == MotionEvent.ACTION_UP ? 165 : 110;
+                    view.animate().cancel();
+                    view.animate().scaleX(1f).scaleY(1f).alpha(1f)
+                            .setDuration(dur)
+                            .setInterpolator(new OvershootInterpolator(1.15f))
+                            .start();
+                }
+                return false;
+            }
+        });
     }
 
     /** 点击按钮 / 选项时的清脆触感反馈：优先走系统触感引擎（小米线性马达短促“咔哒”），失败时退回 8ms 满幅震动。 */
@@ -1189,6 +1225,7 @@ public class MainActivity extends Activity {
                     if (holder[0] != null) holder[0].dismiss();
                 }
             });
+            installPressFeedback(row, 0.97f, 0.92f);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, dp(42));
             lp.setMargins(0, dp(1), 0, dp(1));
@@ -1482,7 +1519,24 @@ public class MainActivity extends Activity {
         @Override
         protected void onSizeChanged(int w, int h, int oldw, int oldh) {
             super.onSizeChanged(w, h, oldw, oldh);
+            setPivotX(w * 0.5f);
+            setPivotY(h * 0.5f);
             if (glass != null) glass.setBounds(0, 0, w, h);
+        }
+
+        @Override
+        public void setPressed(boolean pressed) {
+            boolean changed = pressed != isPressed();
+            super.setPressed(pressed);
+            if (changed && isEnabled() && getWidth() > 0 && getHeight() > 0) {
+                animate().cancel();
+                float target = pressed ? 0.94f : 1f;
+                animate().scaleX(target).scaleY(target)
+                        .setDuration(pressed ? 70 : 165)
+                        .setInterpolator(pressed ? new DecelerateInterpolator()
+                                : new OvershootInterpolator(1.15f))
+                        .start();
+            }
         }
 
         @Override

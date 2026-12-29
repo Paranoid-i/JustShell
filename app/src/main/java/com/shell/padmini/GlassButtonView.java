@@ -9,6 +9,8 @@ import android.os.Build;
 import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewOutlineProvider;
+import android.view.animation.DecelerateInterpolator;
+import android.view.animation.OvershootInterpolator;
 
 /**
  * 工业风磨砂玻璃按钮：支持「图标 + 文字」胶囊主按钮、纯图标圆形按钮。
@@ -120,8 +122,26 @@ public class GlassButtonView extends View {
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
+        setPivotX(w * 0.5f);
+        setPivotY(h * 0.5f);
         if (glass != null) glass.setBounds(0, 0, w, h);
         invalidateOutline();
+    }
+
+    /** 按下即回弹缩小 + 玻璃提亮描边；抬起用轻微过冲回弹，给手指明确反馈。 */
+    @Override
+    public void setPressed(boolean pressed) {
+        boolean changed = pressed != isPressed();
+        super.setPressed(pressed);
+        if (changed && isEnabled() && glassRadius > 0 && getWidth() > 0 && getHeight() > 0) {
+            animate().cancel();
+            float target = pressed ? 0.955f : 1f;
+            animate().scaleX(target).scaleY(target)
+                    .setDuration(pressed ? 70 : 165)
+                    .setInterpolator(pressed ? new DecelerateInterpolator()
+                            : new OvershootInterpolator(1.15f))
+                    .start();
+        }
     }
 
     @Override
@@ -137,6 +157,11 @@ public class GlassButtonView extends View {
     public void setEnabled(boolean enabled) {
         super.setEnabled(enabled);
         if (glass != null) glass.setMuted(!enabled);
+        if (!enabled) {
+            animate().cancel();
+            setScaleX(1f);
+            setScaleY(1f);
+        }
         setAlpha(enabled ? 1f : 0.35f);
         invalidate();
     }

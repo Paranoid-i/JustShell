@@ -21,14 +21,18 @@ final class AgslGlass {
             "uniform float cornerRadius;\n" +
             "uniform float bevelWidth;\n" +
             "uniform float4 tintColor;\n" +
-            "uniform float4 rimTopColor;\n" +
-            "uniform float4 rimBottomColor;\n" +
+            "uniform float4 rimColor;\n" +
+            "uniform float rimAlphaStart;\n" +
+            "uniform float rimAlphaMid;\n" +
+            "uniform float rimAlphaEnd;\n" +
             "uniform float4 glowColor;\n" +
             "uniform float4 pressColor;\n" +
+            "uniform float pressAmount;\n" +
             "uniform float blurRadius;\n" +
             "uniform float refraction;\n" +
             "uniform float sheen;\n" +
             "uniform float rimWidth;\n" +
+            "uniform float baseGradient;\n" +
             "\n" +
             "float sat(float x) { return clamp(x, 0.0, 1.0); }\n" +
             "float4 sampleAt(float2 c) { half4 h = backdrop.eval(c); return float4(h.r, h.g, h.b, h.a); }\n" +
@@ -73,23 +77,30 @@ final class AgslGlass {
             "    float bgA = max(bg.a, 0.001);\n" +
             "    float3 bgRgb = bg.rgb / bgA;\n" +
             "\n" +
+            "    // low-opacity white 6-10% base, avoid milky white wash\n" +
             "    float3 col = mix(bgRgb, tintColor.rgb, tintColor.a);\n" +
             "    float2 uv = fragCoord / max(viewSize, float2(1.0, 1.0));\n" +
-            "    float topFall = pow(sat(1.0 - uv.y), 2.0);\n" +
-            "    float leftFall = sat(1.0 - uv.x * 0.65 - uv.y * 0.65);\n" +
-            "    col += float3(1.0, 1.0, 1.0) * (sheen * (0.55 * topFall + 0.18 * leftFall));\n" +
-            "    float bottomFall = sat((uv.y - 0.5) * 2.0);\n" +
+            "    // subtle cool vertical gradient\n" +
+            "    col += float3(0.58, 0.74, 1.0) * (baseGradient * (1.0 - uv.y));\n" +
+            "    // faint blue ambient glow at the bottom\n" +
+            "    float bottomFall = sat((uv.y - 0.45) * 1.8);\n" +
             "    col += glowColor.rgb * (glowColor.a * bottomFall * bottomFall);\n" +
+            "    // hairline top edge light only\n" +
+            "    float topEdge = sat(1.0 - inside / max(bevel * 0.45, 1.0)) * sat(1.0 - uv.y * 2.4);\n" +
+            "    col += float3(1.0, 1.0, 1.0) * (sheen * topEdge);\n" +
             "\n" +
+            "    // 0.75dp diagonal fresnel rim: 38% -> 4% -> 16%\n" +
             "    float rimBand = 1.0 - sat(inside / max(rimWidth, 0.75));\n" +
-            "    float grade = sat(0.58 - (uv.y - 0.5) * 0.95 + (0.5 - uv.x) * 0.25);\n" +
-            "    float3 rimRgb = mix(rimBottomColor.rgb, rimTopColor.rgb, grade);\n" +
-            "    float rimA = mix(rimBottomColor.a, rimTopColor.a, grade) * rimBand;\n" +
-            "    col = mix(col, rimRgb, rimA);\n" +
-            "    float spec = sat(1.0 - abs(inside - max(rimWidth, 0.9)) / 1.4) * grade;\n" +
-            "    col += float3(1.0, 1.0, 1.0) * (spec * sheen * 0.45);\n" +
+            "    float diag = sat((uv.x + uv.y) * 0.5);\n" +
+            "    float aStart = mix(rimAlphaStart, rimAlphaMid, sat(diag * 2.0));\n" +
+            "    float aEnd = mix(rimAlphaMid, rimAlphaEnd, sat((diag - 0.5) * 2.0));\n" +
+            "    float rimA = mix(aStart, aEnd, step(0.5, diag));\n" +
+            "    rimA = sat(rimA + pressAmount * 0.16) * rimBand;\n" +
+            "    col = mix(col, rimColor.rgb, rimA);\n" +
             "\n" +
+            "    // press: subtle brighten and cool highlight\n" +
             "    col = mix(col, pressColor.rgb, pressColor.a);\n" +
+            "    col += float3(0.82, 0.90, 1.0) * (pressAmount * 0.030);\n" +
             "    float3 outRgb = col * cov;\n" +
             "    return half4(outRgb.x, outRgb.y, outRgb.z, cov);\n" +
             "}\n";
@@ -147,9 +158,13 @@ final class AgslGlass {
             shader.setFloatUniform("refraction", spec.refractionPx);
             shader.setFloatUniform("sheen", spec.sheen);
             shader.setFloatUniform("rimWidth", spec.rimWidthPx);
+            shader.setFloatUniform("rimAlphaStart", spec.rimAlphaStart);
+            shader.setFloatUniform("rimAlphaMid", spec.rimAlphaMid);
+            shader.setFloatUniform("rimAlphaEnd", spec.rimAlphaEnd);
+            shader.setFloatUniform("pressAmount", spec.pressAmount);
+            shader.setFloatUniform("baseGradient", spec.baseGradient);
             setColor("tintColor", spec.tintColor);
-            setColor("rimTopColor", spec.rimTopColor);
-            setColor("rimBottomColor", spec.rimBottomColor);
+            setColor("rimColor", spec.rimColor);
             setColor("glowColor", spec.glowColor);
             setColor("pressColor", spec.pressColor);
             paint.setShader(shader);
