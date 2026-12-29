@@ -19,7 +19,9 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-111827?style=for-the-badge)](LICENSE)
 </p>
 
-![Just Shell 界面预览](docs/screenshots/ui-home.webp)
+| 竖屏成品 | 横屏成品 |
+| --- | --- |
+| ![竖屏套壳成品](docs/screenshots/demo_portrait.jpg) | ![横屏套壳成品](docs/screenshots/demo_landscape.jpg) |
 
 ## 特性
 
