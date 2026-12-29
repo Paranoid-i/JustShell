@@ -10,18 +10,24 @@
 把手机 / 平板截图一键合成为带真实机身边框、R 角、挖孔 / 刘海与可调留白的展示图，保存到相册或直接分享给好友。
 </p>
 
+<p align="center"><code>3.0.0</code> · <code>versionCode 93</code> · Android 5.0+（API 21） · 约 3.1 MB · 无广告 · 无联网权限</p>
+
 <p align="center">
-`3.0.0` · `versionCode 93` · Android 5.0+（API 21） · 约 3.1 MB · 无广告 · 无联网权限
+  <a href="https://github.com/Paranoid-i/JustShell/releases/latest">
+    <img src="https://img.shields.io/badge/Download-JustShell%203.0.0-3B82F6?style=for-the-badge&logo=android&logoColor=white" alt="Download APK">
+  </a>
+  <a href="https://github.com/Paranoid-i/JustShell/blob/main/LICENSE">
+    <img src="https://img.shields.io/badge/License-MIT-111827?style=for-the-badge" alt="License: MIT">
+  </a>
 </p>
 
 <p align="center">
-[![Download APK](https://img.shields.io/badge/Download-JustShell%203.0.0-3B82F6?style=for-the-badge&logo=android&logoColor=white)](../../releases/latest)
-[![License: MIT](https://img.shields.io/badge/License-MIT-111827?style=for-the-badge)](LICENSE)
+  <img src="docs/screenshots/demo_portrait.jpg" width="560" alt="竖屏套壳成品">
 </p>
 
-| 竖屏成品 | 横屏成品 |
-| --- | --- |
-| ![竖屏套壳成品](docs/screenshots/demo_portrait.jpg) | ![横屏套壳成品](docs/screenshots/demo_landscape.jpg) |
+<p align="center">
+  <img src="docs/screenshots/demo_landscape.jpg" width="760" alt="横屏套壳成品">
+</p>
 
 ## 特性
 
