@@ -1,0 +1,7 @@
+build/
+JustShell.apk
+JustShell.apk.idsig
+keystore/*.jks
+*.iml
+.idea/
+.DS_Store
