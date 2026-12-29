@@ -4,13 +4,13 @@
 
 <h1 align="center">Just Shell</h1>
 
-<p align="center"><b>给截图套上真实设备外壳的离线 Android 样机工具。</b></p>
+<p align="center"><b>给截图套上真实设备外壳的离线 Android 工具。</b></p>
 
 <p align="center">  
-把手机 / 平板截图一键合成为带真实机身边框、R 角、挖孔 / 刘海与可调留白的展示图，保存到相册或直接分享给好友。
+把手机 / 平板截图一键合成为带真实机身边框与可调留白的展示图，保存到相册或直接分享给好友。
 </p>
 
-<p align="center"><code>3.0.0</code> · <code>versionCode 93</code> · Android 5.0+（API 21） · 约 3.1 MB · 无广告 · 无联网权限</p>
+<p align="center"><code>3.0.0</code> · <code>versionCode 93</code> · Android 5.0+（API 21） · 约 3MB · 无广告 · 无联网权限</p>
 
 <p align="center">
   <a href="https://github.com/Paranoid-i/JustShell/releases/latest">
