@@ -163,11 +163,6 @@ bash build.sh
   应用会自动回退且不影响套壳、保存、分享功能。
 - 应用不修改系统、不涉及 root；包名保持 `com.shell.padmini` 以兼容已有数据与分享目标。
 
-## 开发记录
-
-完整迭代记录、问题根因与修复细节见 [`docs/development-history.md`](docs/development-history.md)，
-版本摘要见 [CHANGELOG.md](CHANGELOG.md)。
-
 ## License
 
 原创代码采用 [MIT License](LICENSE)。设备外观素材、商标与第三方编译器不适用 MIT，详见 [NOTICE.md](NOTICE.md)。
