@@ -32,12 +32,6 @@
 - **3.0 AGSL 玻璃界面**：按钮、留白开关、机型选择与弹出菜单全部使用 Android 原生 **AGSL（RuntimeShader）** 在应用层自绘柔光 / 折射玻璃，不依赖 ROM 系统模糊，跨版本与跨机型表现一致；低版本自动回退稳定的软件玻璃实现。
 - **完全离线**：未申请 `INTERNET` 权限，图片只在本地处理。
 
-## 成品预览
-
-| 竖屏成品 | 横屏成品 |
-| --- | --- |
-| ![竖屏套壳成品](docs/screenshots/demo_portrait.jpg) | ![横屏套壳成品](docs/screenshots/demo_landscape.jpg) |
-
 ## 下载与安装
 
 1. 前往 [Releases](../../releases/latest) 下载最新 `JustShell.apk`（当前为 `3.0.0`，`versionCode 93`）。
