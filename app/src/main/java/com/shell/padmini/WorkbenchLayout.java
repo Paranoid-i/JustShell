@@ -6,6 +6,7 @@ import android.graphics.Paint;
 import android.graphics.RadialGradient;
 import android.graphics.Shader;
 import android.util.AttributeSet;
+import android.view.View;
 import android.widget.LinearLayout;
 
 /**
@@ -15,6 +16,7 @@ import android.widget.LinearLayout;
 public class WorkbenchLayout extends LinearLayout {
     private boolean darkUi = true;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private View sceneSource;
 
     public WorkbenchLayout(Context context) {
         this(context, null);
@@ -76,6 +78,25 @@ public class WorkbenchLayout extends LinearLayout {
                 canvas.drawCircle(x, y, r, paint);
             }
         }
+    }
+
+    /** 玻璃背景采样的画面来源（中央舞台：预览卡片 / 占位样机），不包含按钮与顶栏控件。 */
+    void setSceneSource(View v) {
+        sceneSource = v;
+    }
+
+    /** 把舞台内容按它在根布局中的实际位置画进玻璃底图，供按钮 AGSL 模糊/折射采样。 */
+    void drawScene(Canvas canvas) {
+        View s = sceneSource;
+        if (s == null || s.getWidth() <= 0 || s.getHeight() <= 0) return;
+        int[] rootLoc = new int[2];
+        int[] sceneLoc = new int[2];
+        getLocationInWindow(rootLoc);
+        s.getLocationInWindow(sceneLoc);
+        canvas.save();
+        canvas.translate(sceneLoc[0] - rootLoc[0], sceneLoc[1] - rootLoc[1]);
+        s.draw(canvas);
+        canvas.restore();
     }
 
     @Override

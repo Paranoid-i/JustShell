@@ -22,11 +22,13 @@ final class GlassSpec {
     final float bevelPx;
     final int backdropPaddingPx;
     final float baseGradient;   // 极微弱冷灰蓝竖向渐变强度
+    final boolean dark;         // 暗色模式（着色器据此启用亮度自适应压暗）
 
     private GlassSpec(int tint, int rimColor, float rimStart, float rimMid, float rimEnd,
                       int glow, int press, float pressAmount,
                       float blurPx, float refractionPx, float sheen,
-                      float rimWidthPx, float bevelPx, int padPx, float baseGradient) {
+                      float rimWidthPx, float bevelPx, int padPx, float baseGradient,
+                      boolean dark) {
         this.tintColor = tint;
         this.rimColor = rimColor;
         this.rimAlphaStart = rimStart;
@@ -42,6 +44,7 @@ final class GlassSpec {
         this.bevelPx = bevelPx;
         this.backdropPaddingPx = padPx;
         this.baseGradient = baseGradient;
+        this.dark = dark;
     }
 
     static int argb(int rgb, float alpha) {
@@ -75,49 +78,49 @@ final class GlassSpec {
         } else if (dark) {
             // 极简暗色光学玻璃：全表面统一低透明冷白基底 + 白色对角菲涅尔边
             rimColor = 0xFFFFFF;
-            rimStart = 0.38f;
-            rimMid = 0.04f;
-            rimEnd = 0.16f;
-            baseGradient = 0.012f;
+            rimStart = 0.72f;
+            rimMid = 0.20f;
+            rimEnd = 0.52f;
+            baseGradient = 0.015f;
             if (primary) {
-                tint = argb(0xE8F1FF, 0.095f);
-                glow = argb(0x3B82F6, 0.25f);
+                tint = argb(0xE8F1FF, 0.090f);
+                glow = argb(0x3B82F6, 0.26f);
                 press = argb(0xFFFFFF, 0.10f);
-                sheen = 0.050f;
-                blurDp = 11f; refrDp = 5.0f; bevelDp = 8f;
+                sheen = 0.080f;
+                blurDp = 16f; refrDp = 5.0f; bevelDp = 8f;
             } else if (panel) {
-                // 机型弹窗：微透磨砂面板（约 78% 暗底 + 窗后模糊），读字清晰又保留透底磨砂感
+                // 机型弹窗：微透磨砂面板（约 66% 暗底 + 窗后模糊），透出模糊底色又保持文字清晰
                 if (selected) {
-                    tint = argb(0x22457D, 0.68f);
+                    tint = argb(0x1E3F73, 0.60f);
                     glow = argb(0x3B82F6, 0.16f);
-                    sheen = 0.032f;
+                    sheen = 0.045f;
                     baseGradient = 0.030f;
                 } else {
-                    tint = argb(0x141923, 0.78f);
-                    glow = argb(0x3B82F6, 0.085f);
-                    sheen = 0.022f;
+                    tint = argb(0x0F141D, 0.66f);
+                    glow = argb(0x3B82F6, 0.090f);
+                    sheen = 0.030f;
                     baseGradient = 0.042f;
                 }
                 press = argb(0xFFFFFF, 0.075f);
-                blurDp = 15f; refrDp = 4.0f; bevelDp = 9f;
+                blurDp = 16f; refrDp = 4.0f; bevelDp = 9f;
             } else if (selected) {
-                tint = argb(0x60A5FA, 0.100f);
-                glow = argb(0x3B82F6, 0.16f);
+                tint = argb(0x60A5FA, 0.090f);
+                glow = argb(0x3B82F6, 0.20f);
                 press = argb(0xFFFFFF, 0.085f);
-                sheen = 0.035f;
-                blurDp = 9f; refrDp = 3.6f; bevelDp = 6f;
+                sheen = 0.060f;
+                blurDp = 14f; refrDp = 3.6f; bevelDp = 6f;
             } else if (accent) {
-                tint = argb(0xFFFFFF, 0.085f);
-                glow = argb(0x3B82F6, 0.110f);
+                tint = argb(0xFFFFFF, 0.080f);
+                glow = argb(0x3B82F6, 0.14f);
                 press = argb(0xFFFFFF, 0.095f);
-                sheen = 0.038f;
-                blurDp = 10f; refrDp = 4.6f; bevelDp = 7f;
+                sheen = 0.065f;
+                blurDp = 15f; refrDp = 4.6f; bevelDp = 7f;
             } else {
-                tint = argb(0xFFFFFF, 0.065f);
-                glow = argb(0x3B82F6, 0.080f);
+                tint = argb(0xFFFFFF, 0.060f);
+                glow = argb(0x3B82F6, 0.10f);
                 press = argb(0xFFFFFF, 0.095f);
-                sheen = 0.030f;
-                blurDp = 10f; refrDp = 4.6f; bevelDp = 7f;
+                sheen = 0.060f;
+                blurDp = 15f; refrDp = 4.6f; bevelDp = 7f;
             }
         } else {
             // 浅色模式：保留通透白玻璃观感，描边改用低透明深色/品牌蓝，避免白边在亮底消失
@@ -130,46 +133,46 @@ final class GlassSpec {
                 sheen = 0.10f;
                 blurDp = 10f; refrDp = 4.4f; bevelDp = 8f;
             } else if (panel) {
-                // 浅色弹窗：约 80% 冷白微透磨砂底，透出少量模糊背景且不发灰
+                // 浅色弹窗：约 74% 冷白微透磨砂底，透出少量模糊背景且不发灰
                 if (selected) {
-                    tint = argb(0x3B82F6, 0.170f);
+                    tint = argb(0x3B82F6, 0.160f);
                     rimColor = 0x3B82F6;
-                    rimStart = 0.38f; rimMid = 0.08f; rimEnd = 0.18f;
+                    rimStart = 0.42f; rimMid = 0.10f; rimEnd = 0.22f;
                     glow = argb(0x3B82F6, 0.10f);
-                    sheen = 0.075f;
+                    sheen = 0.085f;
                 } else {
-                    tint = argb(0xF8FAFD, 0.80f);
+                    tint = argb(0xF8FAFD, 0.74f);
                     rimColor = 0x000000;
-                    rimStart = 0.14f; rimMid = 0.04f; rimEnd = 0.08f;
+                    rimStart = 0.18f; rimMid = 0.05f; rimEnd = 0.12f;
                     glow = argb(0x3B82F6, 0.045f);
-                    sheen = 0.045f;
+                    sheen = 0.060f;
                 }
                 press = argb(0x000000, 0.06f);
-                blurDp = 15f; refrDp = 4.0f; bevelDp = 9f;
+                blurDp = 16f; refrDp = 4.0f; bevelDp = 9f;
             } else if (selected) {
                 tint = argb(0x3B82F6, 0.150f);
                 rimColor = 0x3B82F6;
-                rimStart = 0.38f; rimMid = 0.08f; rimEnd = 0.18f;
+                rimStart = 0.42f; rimMid = 0.10f; rimEnd = 0.22f;
                 glow = argb(0x3B82F6, 0.10f);
                 press = argb(0x000000, 0.06f);
-                sheen = 0.060f;
-                blurDp = 9f; refrDp = 3.6f; bevelDp = 6f;
+                sheen = 0.075f;
+                blurDp = 14f; refrDp = 3.6f; bevelDp = 6f;
             } else if (accent) {
                 tint = argb(0xFFFFFF, 0.700f);
                 rimColor = 0x000000;
-                rimStart = 0.16f; rimMid = 0.045f; rimEnd = 0.09f;
+                rimStart = 0.20f; rimMid = 0.055f; rimEnd = 0.12f;
                 glow = argb(0x3B82F6, 0.085f);
                 press = argb(0x000000, 0.06f);
-                sheen = 0.080f;
-                blurDp = 10f; refrDp = 4.4f; bevelDp = 7f;
+                sheen = 0.095f;
+                blurDp = 15f; refrDp = 4.4f; bevelDp = 7f;
             } else {
                 tint = argb(0xFFFFFF, 0.620f);
                 rimColor = 0x000000;
-                rimStart = 0.13f; rimMid = 0.035f; rimEnd = 0.07f;
+                rimStart = 0.17f; rimMid = 0.045f; rimEnd = 0.10f;
                 glow = argb(0x3B82F6, 0.060f);
                 press = argb(0x000000, 0.06f);
-                sheen = 0.060f;
-                blurDp = 10f; refrDp = 4.4f; bevelDp = 7f;
+                sheen = 0.075f;
+                blurDp = 15f; refrDp = 4.4f; bevelDp = 7f;
             }
         }
 
@@ -181,6 +184,6 @@ final class GlassSpec {
         int pad = (int) Math.ceil(blurPx * 1.05f + refrPx + 3f * d + 3f);
         return new GlassSpec(tint, rimColor, rimStart, rimMid, rimEnd,
                 glow, press, pressAmount,
-                blurPx, refrPx, sheen, rimPx, bevelPx, pad, baseGradient);
+                blurPx, refrPx, sheen, rimPx, bevelPx, pad, baseGradient, dark);
     }
 }

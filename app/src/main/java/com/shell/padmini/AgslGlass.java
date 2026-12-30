@@ -33,6 +33,7 @@ final class AgslGlass {
             "uniform float sheen;\n" +
             "uniform float rimWidth;\n" +
             "uniform float baseGradient;\n" +
+            "uniform float darkMode;\n" +
             "\n" +
             "float sat(float x) { return clamp(x, 0.0, 1.0); }\n" +
             "float4 sampleAt(float2 c) { half4 h = backdrop.eval(c); return float4(h.r, h.g, h.b, h.a); }\n" +
@@ -52,9 +53,10 @@ final class AgslGlass {
             "}\n" +
             "\n" +
             "float4 blurredBackdrop(float2 c) {\n" +
-            "    float4 s = sampleAt(c) * 0.24;\n" +
-            "    s += ring8(c, blurRadius * 0.55) * 0.055;\n" +
-            "    s += ring8(c, blurRadius) * 0.04;\n" +
+            "    float4 s = sampleAt(c) * 0.20;\n" +
+            "    s += ring8(c, blurRadius * 0.38) * 0.045;\n" +
+            "    s += ring8(c, blurRadius * 0.72) * 0.035;\n" +
+            "    s += ring8(c, blurRadius) * 0.020;\n" +
             "    return s;\n" +
             "}\n" +
             "\n" +
@@ -77,24 +79,35 @@ final class AgslGlass {
             "    float bgA = max(bg.a, 0.001);\n" +
             "    float3 bgRgb = bg.rgb / bgA;\n" +
             "\n" +
-            "    // low-opacity white 6-10% base, avoid milky white wash\n" +
+            "    // low-opacity tint over the real blurred backdrop (liquid glass body)\n" +
             "    float3 col = mix(bgRgb, tintColor.rgb, tintColor.a);\n" +
             "    float2 uv = fragCoord / max(viewSize, float2(1.0, 1.0));\n" +
+            "    // dark UI: gently smoke down bright backdrop so white labels stay legible\n" +
+            "    float lum = dot(col, float3(0.2126, 0.7152, 0.0722));\n" +
+            "    col *= mix(1.0, mix(1.0, 0.64, smoothstep(0.28, 0.72, lum)), darkMode);\n" +
             "    // subtle cool vertical gradient\n" +
             "    col += float3(0.58, 0.74, 1.0) * (baseGradient * (1.0 - uv.y));\n" +
-            "    // faint blue ambient glow at the bottom\n" +
+            "    // faint blue ambient glow toward the bottom\n" +
             "    float bottomFall = sat((uv.y - 0.45) * 1.8);\n" +
             "    col += glowColor.rgb * (glowColor.a * bottomFall * bottomFall);\n" +
-            "    // hairline top edge light only\n" +
-            "    float topEdge = sat(1.0 - inside / max(bevel * 0.45, 1.0)) * sat(1.0 - uv.y * 2.4);\n" +
-            "    col += float3(1.0, 1.0, 1.0) * (sheen * topEdge);\n" +
+            "    // broad glossy top light + hairline top edge highlight\n" +
+            "    float topGloss = sat(1.0 - uv.y * 1.55);\n" +
+            "    col += float3(1.0, 1.0, 1.0) * (sheen * 0.55 * topGloss * topGloss);\n" +
+            "    float topEdge = sat(1.0 - inside / max(bevel * 0.42, 1.0)) * sat(1.0 - uv.y * 2.4);\n" +
+            "    col += float3(1.0, 1.0, 1.0) * (sheen * 1.25 * topEdge);\n" +
+            "    // luminous inner bottom edge (liquid glass bright lower rim)\n" +
+            "    float bottomBand = 1.0 - sat(inside / max(bevel * 0.30, 1.0));\n" +
+            "    float bottomGlow = bottomBand * sat((uv.y - 0.55) * 2.8);\n" +
+            "    col += float3(1.0, 1.0, 1.0) * (bottomGlow * (0.20 + pressAmount * 0.08));\n" +
+            "    col += glowColor.rgb * (glowColor.a * bottomGlow * 0.9);\n" +
             "\n" +
-            "    // 0.75dp diagonal fresnel rim: 38% -> 4% -> 16%\n" +
+            "    // 0.75dp fresnel rim: bright top-left, crisp sides, bright bottom edge\n" +
             "    float rimBand = 1.0 - sat(inside / max(rimWidth, 0.75));\n" +
             "    float diag = sat((uv.x + uv.y) * 0.5);\n" +
             "    float aStart = mix(rimAlphaStart, rimAlphaMid, sat(diag * 2.0));\n" +
             "    float aEnd = mix(rimAlphaMid, rimAlphaEnd, sat((diag - 0.5) * 2.0));\n" +
             "    float rimA = mix(aStart, aEnd, step(0.5, diag));\n" +
+            "    rimA = max(rimA, rimAlphaEnd * sat((uv.y - 0.55) * 2.4));\n" +
             "    rimA = sat(rimA + pressAmount * 0.16) * rimBand;\n" +
             "    col = mix(col, rimColor.rgb, rimA);\n" +
             "\n" +
@@ -163,6 +176,7 @@ final class AgslGlass {
             shader.setFloatUniform("rimAlphaEnd", spec.rimAlphaEnd);
             shader.setFloatUniform("pressAmount", spec.pressAmount);
             shader.setFloatUniform("baseGradient", spec.baseGradient);
+            shader.setFloatUniform("darkMode", spec.dark ? 1f : 0f);
             setColor("tintColor", spec.tintColor);
             setColor("rimColor", spec.rimColor);
             setColor("glowColor", spec.glowColor);

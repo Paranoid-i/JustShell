@@ -270,6 +270,7 @@ public class MainActivity extends Activity {
                 FrameLayout.LayoutParams.MATCH_PARENT));
         content.addView(stage, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        root.setSceneSource(stage);
 
         // 底部操作区：未选图只保留一个主胶囊「选择截图」；选图后展开横向 Dock
         buttonPanel = new LinearLayout(this);
@@ -469,6 +470,7 @@ public class MainActivity extends Activity {
         buttonPanel.setGravity(Gravity.CENTER);
         updateActionVisibility();
         content.requestLayout();
+        refreshGlassBackdrop();
     }
 
     /** 未选图只保留主胶囊「选择截图」；选图后底部 Dock 依次为：更换截图(次图标) + 留白 + 分享 + 保存(高亮主胶囊)。 */
@@ -502,6 +504,7 @@ public class MainActivity extends Activity {
             pickBtn.setLayoutParams(new LinearLayout.LayoutParams(dp(172), dp(48)));
         }
         buttonPanel.requestLayout();
+        refreshGlassBackdrop();
     }
 
     private LinearLayout.LayoutParams circleLpFirst() {
@@ -657,7 +660,7 @@ public class MainActivity extends Activity {
 
     private void applyUi() {
         root.setDarkUi(darkUi);
-        GlassBackdrop.refresh();
+        refreshGlassBackdrop();
         header.setBackgroundColor(Color.TRANSPARENT);
         title.setTextColor(uiTextColor());
         title.setLetterSpacing(-0.02f);
@@ -679,6 +682,13 @@ public class MainActivity extends Activity {
         int saveOff = darkUi ? 0x80EFF6FF : 0x99FFFFFF;
         saveBtn.setLabelColors(saveOn, saveOff);
         applySystemBars();
+    }
+
+    /** 场景/主题/布局变化后重建玻璃采样底图，并让所有玻璃控件立即重绘。 */
+    private void refreshGlassBackdrop() {
+        GlassBackdrop.refresh();
+        if (preview != null) preview.invalidate();
+        if (root != null) root.invalidate();
     }
 
     /** 统一控件圆角（按钮 / 弹窗 / 选项共用，HyperOS 柔性玻璃大圆角）。 */
@@ -822,6 +832,8 @@ public class MainActivity extends Activity {
                         preview.setModel(modelId);
                         preview.setNeutralShadow(bg == Color.WHITE);
                         preview.setMockup(co.preview);
+                        GlassBackdrop.setColorSource(co.preview);
+                        refreshGlassBackdrop();
                         bgRecomposing = false;
                         saveBtn.setEnabled(true);
                         shareBtn.setEnabled(true);
@@ -951,6 +963,8 @@ public class MainActivity extends Activity {
                         preview.setModel(modelId);
                         preview.setNeutralShadow(bg == Color.WHITE);
                         preview.setMockup(co.preview);
+                        GlassBackdrop.setColorSource(co.preview);
+                        refreshGlassBackdrop();
                         bgRecomposing = false;
                         saveBtn.setEnabled(true);
                         shareBtn.setEnabled(true);
@@ -1167,7 +1181,7 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * 弹出机型列表：18dp 圆角毛玻璃浮层卡片 + 12dp 同心圆角选中块，当前机型右侧品牌蓝 ✓。
+     * 弹出机型列表：18dp 圆角微透磨砂浮层卡片 + 12dp 同心圆角选中块，当前机型右侧品牌蓝 ✓。
      * 行高统一 42dp，菜单展开时右上角箭头翻转 180° 向上，收起时复位。
      */
     private void showModelList() {
@@ -1267,7 +1281,7 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * API 31+ 给机型弹窗窗口打开窗后模糊，让半透明面板呈现真实「微透磨砂」；
+     * API 31+ 给机型弹窗窗口打开 30dp 窗后模糊，让半透明面板呈现真实「微透磨砂」；
      * 低版本或 ROM 不支持时静默跳过，由面板自身半透明底 + 霜面颗粒兜底。
      */
     private void applyPopupBackdropBlur(PopupWindow pw) {
@@ -1277,7 +1291,7 @@ public class MainActivity extends Activity {
             if (!(decor.getLayoutParams() instanceof WindowManager.LayoutParams)) return;
             WindowManager.LayoutParams lp = (WindowManager.LayoutParams) decor.getLayoutParams();
             lp.flags |= WindowManager.LayoutParams.FLAG_BLUR_BEHIND;
-            lp.setBlurBehindRadius(dp(26));
+            lp.setBlurBehindRadius(dp(30));
             WindowManager wm = (WindowManager) getSystemService(WINDOW_SERVICE);
             if (wm != null) wm.updateViewLayout(decor, lp);
         } catch (Throwable ignored) {}
@@ -1345,6 +1359,7 @@ public class MainActivity extends Activity {
         ShellComposer.setModel(this, id);
         updateModelBtnText();
         placeholder.setModel(id, isLandscapeWide());
+        refreshGlassBackdrop();
         if (lastShot != null) recompose();
     }
 
