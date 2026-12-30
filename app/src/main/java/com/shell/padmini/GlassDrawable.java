@@ -1,6 +1,7 @@
 package com.shell.padmini;
 
 import android.graphics.Bitmap;
+import android.graphics.BitmapShader;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.LinearGradient;
@@ -53,6 +54,8 @@ public class GlassDrawable extends Drawable {
     private final Path rectPath = new Path();
     private final Path innerPath = new Path();
     private final Paint bitmapPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
+    private final Paint grainPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private static Bitmap frostTileDark, frostTileLight;
     private Bitmap cache;
     private int offsetX = 0, offsetY = 0;
 
@@ -95,7 +98,7 @@ public class GlassDrawable extends Drawable {
         rebuild();
     }
 
-    /** 弹窗/浮层专用：接近不透明的底色面板，避免透出下方内容看不清。 */
+    /** 弹窗/浮层专用：微透磨砂面板（半透明底 + 细微霜面颗粒，配合窗口 blur-behind 透出模糊背景）。 */
     public void setPanel(boolean p) {
         if (panel == p) return;
         panel = p;
@@ -138,6 +141,12 @@ public class GlassDrawable extends Drawable {
         Rect b = getBounds();
         if (b.isEmpty()) return;
         int w = b.width(), h = b.height();
+        // 弹窗/浮层使用窗口级 blur-behind + 半透明底：不走 AGSL 静态底图合成，
+        // 否则独立窗口里看不到真实窗后内容，会变成一块不透的平板色。
+        if (panel) {
+            drawFallback(canvas);
+            return;
+        }
         View host = explicitHost;
         if (host == null && getCallback() instanceof View) host = (View) getCallback();
 
@@ -254,6 +263,16 @@ public class GlassDrawable extends Drawable {
                     0, rect.bottom, gClear, g, Shader.TileMode.CLAMP));
             cv.drawRect(rect, glow);
         }
+        if (panel) {
+            // 微透磨砂：细微霜面颗粒 + 左上柔和磨砂高光，让透底不只是平涂
+            grainPaint.setShader(new BitmapShader(frostTile(dark),
+                    Shader.TileMode.REPEAT, Shader.TileMode.REPEAT));
+            cv.drawRect(rect, grainPaint);
+            glow.setShader(new LinearGradient(rect.left, rect.top,
+                    rect.right * 0.65f, rect.bottom * 0.65f,
+                    0x14FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+            cv.drawRect(rect, glow);
+        }
         cv.restore();
 
         if (!muted) {
@@ -267,6 +286,25 @@ public class GlassDrawable extends Drawable {
             cv.drawPath(innerPath, rim);
         }
         cache = bmp;
+    }
+
+    /** 64px 可平铺霜面颗粒：极低透明度随机噪点，提供轻微磨砂手感且不干扰文字。 */
+    private static Bitmap frostTile(boolean dark) {
+        if (dark && frostTileDark != null && !frostTileDark.isRecycled()) return frostTileDark;
+        if (!dark && frostTileLight != null && !frostTileLight.isRecycled()) return frostTileLight;
+        int size = 64;
+        int[] px = new int[size * size];
+        java.util.Random rnd = new java.util.Random(dark ? 911 : 517);
+        int rgb = dark ? 0xFFFFFF : 0x475569;
+        int range = dark ? 7 : 4;
+        for (int i = 0; i < px.length; i++) {
+            int a = rnd.nextInt(range);
+            px[i] = (a << 24) | rgb;
+        }
+        Bitmap tile = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        tile.setPixels(px, 0, size, 0, 0, size, size);
+        if (dark) frostTileDark = tile; else frostTileLight = tile;
+        return tile;
     }
 
     @Override

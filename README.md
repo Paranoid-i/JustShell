@@ -10,11 +10,11 @@
 把手机 / 平板截图一键合成为带真实机身边框与可调留白的展示图，保存到相册或直接分享给好友。
 </p>
 
-<p align="center"><code>3.0.1</code> · <code>versionCode 94</code> · Android 5.0+（API 21） · 约 3MB · 无广告 · 无联网权限</p>
+<p align="center"><code>3.0.2</code> · <code>versionCode 95</code> · Android 5.0+（API 21） · 约 3MB · 无广告 · 无联网权限</p>
 
 <p align="center">
   <a href="https://github.com/Paranoid-i/JustShell/releases/latest">
-    <img src="https://img.shields.io/badge/Download-JustShell%203.0.1-3B82F6?style=for-the-badge&logo=android&logoColor=white" alt="Download APK">
+    <img src="https://img.shields.io/badge/Download-JustShell%203.0.2-3B82F6?style=for-the-badge&logo=android&logoColor=white" alt="Download APK">
   </a>
   <a href="https://github.com/Paranoid-i/JustShell/blob/main/LICENSE">
     <img src="https://img.shields.io/badge/License-MIT-111827?style=for-the-badge" alt="License: MIT">
@@ -37,24 +37,24 @@
 - **三种留白底色**：智能取色（从截图边缘延伸柔和渐变）、纯白、纯黑；导出时可选择留白大小。
 - **高倍清晰导出**：按输入截图分辨率同步放大渲染，高倍缩放导出无损 PNG，文字不压缩发虚。
 - **保存与分享**：一键保存到相册；应用内直接分享给微信好友，支持小米互传 / OPPO 互传等局域网互传；也可从相册 / 其他 App 分享图片到 Just Shell，自动套壳并拉起分享面板。
-- **3.0 AGSL 极简光学玻璃界面**：按钮、留白开关、机型选择与弹出菜单全部使用 Android 原生 **AGSL（RuntimeShader）** 在应用层自绘低透明基底 + 0.75dp 对角菲涅尔描边 + 暗蓝环境光，不依赖 ROM 系统模糊，跨版本与跨机型表现一致；低版本自动回退同一套规范的软件玻璃实现。
+- **3.0 AGSL 极简光学玻璃界面**：按钮、留白开关与机型选择胶囊使用 Android 原生 **AGSL（RuntimeShader）** 在应用层自绘低透明基底 + 0.75dp 对角菲涅尔描边 + 暗蓝环境光，不依赖 ROM 系统模糊，跨版本与跨机型表现一致；低版本自动回退同一套规范的软件玻璃实现。机型弹窗采用窗后模糊 + 半透明霜面微透磨砂，列表文字保持清晰。
 - **按压微动效**：所有玻璃按钮、留白圆钮、机型胶囊与菜单选项按下立即缩小并提亮描边，抬起过冲回弹。
 - **完全离线**：未申请 `INTERNET` 权限，图片只在本地处理。
 
 ## 下载与安装
 
-1. 前往 [Releases](../../releases/latest) 下载最新 `JustShell.apk`（当前为 `3.0.1`，`versionCode 94`）。
+1. 前往 [Releases](../../releases/latest) 下载最新 `JustShell.apk`（当前为 `3.0.2`，`versionCode 95`）。
 2. 在 Android 设备上允许安装未知来源应用后安装。
 3. 首次打开默认进入工作台；点击右上角机型胶囊可切换设备外壳，点击「选择截图」导入图片。
 
 > 系统要求：Android 5.0（API 21）及以上。Android 13（API 33）及以上启用 AGSL 玻璃渲染；
 > 低版本、无硬件加速或 shader 不可用时自动使用软件缓存玻璃回退，功能不受影响。
 
-校验值（3.0.1 APK）：
+校验值（3.0.2 APK）：
 
 ```text
-SHA-256  11a5966c6af5012bc453b92c4dc93d468f8da1567cfe121cc48ebf6543cbd2f2
-Size     3,082,738 bytes
+SHA-256  6d843b6584786dd3f3ea0627c9b68472192af36398cc65538a38bbe0bbd837e4
+Size     3,086,834 bytes
 ```
 
 ## 使用方法
@@ -150,8 +150,9 @@ bash build.sh
   5. 0.75dp 对角线菲涅尔描边：左上 White 38% → 中段 White 4% → 右下 White 16%；
   6. 按压时整面微亮、描边增强；按钮同步做 0.94~0.97 的按下缩放与过冲回弹。
 - **`GlassDrawable`**：API 33+ 且硬件加速时优先走 AGSL；否则回退到原软件缓存磨砂玻璃。
-  浮层菜单的 `PopupWindow` 子 View 也按屏幕坐标从主窗口工作台底图裁切采样，保证弹窗打开后
-  与底层背景连贯。
+  机型弹窗是独立 `PopupWindow`，3.0.2 起改为「窗后模糊 + 半透明磨砂底」：API 31+ 为弹窗窗口开启
+  `FLAG_BLUR_BEHIND` 与 26dp 模糊，叠加约 78%~80% 半透明底、细微霜面颗粒与对角描边，
+  呈现真实微透磨砂且不影响文字可读性。
 - 自绘按钮与开关不再强制 `LAYER_TYPE_SOFTWARE`，改由硬件加速 Canvas 直接绘制；
   同时规避了部分 MIUI / HyperOS 版本在软件层、ColorMatrix 上的矩形色块问题。
 

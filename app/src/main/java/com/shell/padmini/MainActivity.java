@@ -695,7 +695,7 @@ public class MainActivity extends Activity {
                 getResources().getDisplayMetrics().density, darkUi, selected);
     }
 
-    /** 机型列表等浮层专用：约 88% 半透明毛玻璃面板，外框圆角 18dp。 */
+    /** 机型列表等浮层专用：约 78%~80% 微透磨砂面板，窗后模糊 + 细霜面颗粒，外框圆角 18dp。 */
     private Drawable panelGlass(boolean selected) {
         GlassDrawable g = new GlassDrawable(dp(18),
                 getResources().getDisplayMetrics().density, darkUi, selected);
@@ -703,10 +703,12 @@ public class MainActivity extends Activity {
         return g;
     }
 
-    /** 机型菜单选中项：同心圆角 12dp（18dp 外框 - 6dp 内边距），AGSL 柔光玻璃品牌蓝选中态。 */
+    /** 机型菜单选中项：同心圆角 12dp（18dp 外框 - 6dp 内边距），微透磨砂品牌蓝选中态。 */
     private Drawable menuSelectedBg() {
-        return new GlassDrawable(dp(12), getResources().getDisplayMetrics().density,
-                darkUi, true);
+        GlassDrawable g = new GlassDrawable(dp(12),
+                getResources().getDisplayMetrics().density, darkUi, true);
+        g.setPanel(true);
+        return g;
     }
 
     /**
@@ -1259,8 +1261,26 @@ public class MainActivity extends Activity {
         if (xoff < dp(12)) xoff = dp(12);
         showMenuScrim();
         pw.showAsDropDown(header, xoff, dp(8));
+        applyPopupBackdropBlur(pw);
         modelMenuOpen = true;
         if (modelChevron != null) modelChevron.setExpanded(true, true);
+    }
+
+    /**
+     * API 31+ 给机型弹窗窗口打开窗后模糊，让半透明面板呈现真实「微透磨砂」；
+     * 低版本或 ROM 不支持时静默跳过，由面板自身半透明底 + 霜面颗粒兜底。
+     */
+    private void applyPopupBackdropBlur(PopupWindow pw) {
+        if (Build.VERSION.SDK_INT < 31) return;
+        try {
+            View decor = pw.getContentView().getRootView();
+            if (!(decor.getLayoutParams() instanceof WindowManager.LayoutParams)) return;
+            WindowManager.LayoutParams lp = (WindowManager.LayoutParams) decor.getLayoutParams();
+            lp.flags |= WindowManager.LayoutParams.FLAG_BLUR_BEHIND;
+            lp.setBlurBehindRadius(dp(26));
+            WindowManager wm = (WindowManager) getSystemService(WINDOW_SERVICE);
+            if (wm != null) wm.updateViewLayout(decor, lp);
+        } catch (Throwable ignored) {}
     }
 
     /** 机型菜单展开时的全屏透明触摸层：点机型胶囊关闭菜单时补震动，点其他外部区域只收起。 */

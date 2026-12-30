@@ -86,14 +86,17 @@ final class GlassSpec {
                 sheen = 0.050f;
                 blurDp = 11f; refrDp = 5.0f; bevelDp = 8f;
             } else if (panel) {
+                // 机型弹窗：微透磨砂面板（约 78% 暗底 + 窗后模糊），读字清晰又保留透底磨砂感
                 if (selected) {
-                    tint = argb(0x60A5FA, 0.110f);
+                    tint = argb(0x22457D, 0.68f);
                     glow = argb(0x3B82F6, 0.16f);
                     sheen = 0.032f;
+                    baseGradient = 0.030f;
                 } else {
-                    tint = argb(0xF4F8FF, 0.075f);
-                    glow = argb(0x3B82F6, 0.065f);
+                    tint = argb(0x141923, 0.78f);
+                    glow = argb(0x3B82F6, 0.085f);
                     sheen = 0.022f;
+                    baseGradient = 0.042f;
                 }
                 press = argb(0xFFFFFF, 0.075f);
                 blurDp = 15f; refrDp = 4.0f; bevelDp = 9f;
@@ -127,14 +130,15 @@ final class GlassSpec {
                 sheen = 0.10f;
                 blurDp = 10f; refrDp = 4.4f; bevelDp = 8f;
             } else if (panel) {
+                // 浅色弹窗：约 80% 冷白微透磨砂底，透出少量模糊背景且不发灰
                 if (selected) {
-                    tint = argb(0x3B82F6, 0.140f);
+                    tint = argb(0x3B82F6, 0.170f);
                     rimColor = 0x3B82F6;
                     rimStart = 0.38f; rimMid = 0.08f; rimEnd = 0.18f;
                     glow = argb(0x3B82F6, 0.10f);
                     sheen = 0.075f;
                 } else {
-                    tint = argb(0xF5F7FB, 0.860f);
+                    tint = argb(0xF8FAFD, 0.80f);
                     rimColor = 0x000000;
                     rimStart = 0.14f; rimMid = 0.04f; rimEnd = 0.08f;
                     glow = argb(0x3B82F6, 0.045f);
