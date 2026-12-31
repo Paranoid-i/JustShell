@@ -84,6 +84,13 @@ public class GlassButtonView extends View {
         invalidateOutline();
     }
 
+    /** 切换标签字重：普通胶囊可用常规字重，让暗透玻璃上的文字更轻盈。 */
+    public void setLabelWeight(boolean medium) {
+        textPaint.setTypeface(Typeface.create(medium ? "sans-serif-medium" : "sans-serif",
+                Typeface.NORMAL));
+        invalidate();
+    }
+
     public void setLabelSizeSp(float sp) {
         textPaint.setTextSize(TypedValue.applyDimension(
                 TypedValue.COMPLEX_UNIT_SP, sp, getResources().getDisplayMetrics()));

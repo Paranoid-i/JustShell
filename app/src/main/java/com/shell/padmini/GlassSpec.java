@@ -76,103 +76,106 @@ final class GlassSpec {
             press = 0;
             blurDp = 6f; refrDp = 2f; sheen = 0f; bevelDp = 6f;
         } else if (dark) {
-            // 极简暗色光学玻璃：全表面统一低透明冷白基底 + 白色对角菲涅尔边
+            // 统一 Dark Optical Glass：极细对角菲涅尔描边 35%/5%/15%，亮感靠边光而不是白灰渐变
             rimColor = 0xFFFFFF;
-            rimStart = 0.72f;
-            rimMid = 0.20f;
-            rimEnd = 0.52f;
-            baseGradient = 0.015f;
+            rimStart = 0.35f;
+            rimMid = 0.05f;
+            rimEnd = 0.15f;
+            baseGradient = 0f;
             if (primary) {
-                tint = argb(0xE8F1FF, 0.090f);
-                glow = argb(0x3B82F6, 0.26f);
-                press = argb(0xFFFFFF, 0.10f);
-                sheen = 0.080f;
-                blurDp = 16f; refrDp = 5.0f; bevelDp = 8f;
+                // 主操作胶囊：偏蓝深透底，保持唯一高权重操作
+                tint = argb(0x18243A, 0.78f);
+                glow = argb(0x3B82F6, 0.18f);
+                press = argb(0xFFFFFF, 0.08f);
+                sheen = 0.025f;
+                blurDp = 20f; refrDp = 4.2f; bevelDp = 7f;
             } else if (panel) {
-                // 机型弹窗：微透磨砂面板（约 66% 暗底 + 窗后模糊），透出模糊底色又保持文字清晰
+                // 下拉菜单：深灰蓝半透底 + 0.75dp 白色 14% 均匀细边
+                rimStart = 0.14f;
+                rimMid = 0.14f;
+                rimEnd = 0.14f;
                 if (selected) {
-                    tint = argb(0x1E3F73, 0.60f);
-                    glow = argb(0x3B82F6, 0.16f);
-                    sheen = 0.045f;
-                    baseGradient = 0.030f;
+                    tint = argb(0x1E3F73, 0.68f);
+                    glow = argb(0x3B82F6, 0.12f);
                 } else {
-                    tint = argb(0x0F141D, 0.66f);
-                    glow = argb(0x3B82F6, 0.090f);
-                    sheen = 0.030f;
-                    baseGradient = 0.042f;
+                    tint = argb(0x1A2230, 0.74f);
+                    glow = argb(0x3B82F6, 0.05f);
                 }
-                press = argb(0xFFFFFF, 0.075f);
-                blurDp = 16f; refrDp = 4.0f; bevelDp = 9f;
+                sheen = 0f;
+                press = argb(0xFFFFFF, 0.06f);
+                blurDp = 20f; refrDp = 3.2f; bevelDp = 8f;
             } else if (selected) {
-                tint = argb(0x60A5FA, 0.090f);
-                glow = argb(0x3B82F6, 0.20f);
-                press = argb(0xFFFFFF, 0.085f);
-                sheen = 0.060f;
-                blurDp = 14f; refrDp = 3.6f; bevelDp = 6f;
-            } else if (accent) {
-                tint = argb(0xFFFFFF, 0.080f);
+                tint = argb(0x1E3F73, 0.58f);
                 glow = argb(0x3B82F6, 0.14f);
-                press = argb(0xFFFFFF, 0.095f);
-                sheen = 0.065f;
-                blurDp = 15f; refrDp = 4.6f; bevelDp = 7f;
+                press = argb(0xFFFFFF, 0.08f);
+                sheen = 0.020f;
+                blurDp = 20f; refrDp = 3.4f; bevelDp = 6f;
+            } else if (accent) {
+                // 底部「选择截图」胶囊：纯暗透 #161B24 68%
+                tint = argb(0x161B24, 0.68f);
+                glow = argb(0x3B82F6, 0.12f);
+                press = argb(0xFFFFFF, 0.08f);
+                sheen = 0.020f;
+                blurDp = 20f; refrDp = 4.0f; bevelDp = 7f;
             } else {
-                tint = argb(0xFFFFFF, 0.060f);
+                // 圆形辅助键与右上角机型胶囊：#161B24 透明度 55%
+                tint = argb(0x161B24, 0.55f);
                 glow = argb(0x3B82F6, 0.10f);
-                press = argb(0xFFFFFF, 0.095f);
-                sheen = 0.060f;
-                blurDp = 15f; refrDp = 4.6f; bevelDp = 7f;
+                press = argb(0xFFFFFF, 0.08f);
+                sheen = 0.020f;
+                blurDp = 20f; refrDp = 4.0f; bevelDp = 7f;
             }
         } else {
-            // 浅色模式：保留通透白玻璃观感，描边改用低透明深色/品牌蓝，避免白边在亮底消失
+            // 浅色模式：轻透冷玻璃，压低白色填充、减细冷灰描边，去掉厚白灰塑料感
             if (primary) {
-                tint = argb(0x1E293B, 0.920f);
+                // 深色主操作胶囊保留高权重
+                tint = argb(0x16243B, 0.86f);
                 rimColor = 0xFFFFFF;
-                rimStart = 0.30f; rimMid = 0.06f; rimEnd = 0.12f;
+                rimStart = 0.28f; rimMid = 0.05f; rimEnd = 0.12f;
                 glow = argb(0x3B82F6, 0.10f);
-                press = argb(0xFFFFFF, 0.10f);
-                sheen = 0.10f;
-                blurDp = 10f; refrDp = 4.4f; bevelDp = 8f;
+                press = argb(0xFFFFFF, 0.08f);
+                sheen = 0.030f;
+                blurDp = 20f; refrDp = 4.4f; bevelDp = 8f;
             } else if (panel) {
-                // 浅色弹窗：约 74% 冷白微透磨砂底，透出少量模糊背景且不发灰
+                // 冷灰蓝半透明面板 + 0.75dp 白色 14% 均匀细边
+                rimColor = 0xFFFFFF;
+                rimStart = 0.14f; rimMid = 0.14f; rimEnd = 0.14f;
                 if (selected) {
-                    tint = argb(0x3B82F6, 0.160f);
-                    rimColor = 0x3B82F6;
-                    rimStart = 0.42f; rimMid = 0.10f; rimEnd = 0.22f;
-                    glow = argb(0x3B82F6, 0.10f);
-                    sheen = 0.085f;
+                    tint = argb(0x3B82F6, 0.15f);
+                    glow = argb(0x3B82F6, 0.08f);
                 } else {
-                    tint = argb(0xF8FAFD, 0.74f);
-                    rimColor = 0x000000;
-                    rimStart = 0.18f; rimMid = 0.05f; rimEnd = 0.12f;
-                    glow = argb(0x3B82F6, 0.045f);
-                    sheen = 0.060f;
+                    tint = argb(0xE3EAF6, 0.66f);
+                    glow = argb(0x3B82F6, 0.03f);
                 }
-                press = argb(0x000000, 0.06f);
-                blurDp = 16f; refrDp = 4.0f; bevelDp = 9f;
+                sheen = 0f;
+                press = argb(0x000000, 0.05f);
+                blurDp = 20f; refrDp = 3.2f; bevelDp = 8f;
             } else if (selected) {
-                tint = argb(0x3B82F6, 0.150f);
+                tint = argb(0x3B82F6, 0.16f);
                 rimColor = 0x3B82F6;
-                rimStart = 0.42f; rimMid = 0.10f; rimEnd = 0.22f;
-                glow = argb(0x3B82F6, 0.10f);
-                press = argb(0x000000, 0.06f);
-                sheen = 0.075f;
-                blurDp = 14f; refrDp = 3.6f; bevelDp = 6f;
+                rimStart = 0.35f; rimMid = 0.08f; rimEnd = 0.18f;
+                glow = argb(0x3B82F6, 0.08f);
+                press = argb(0x000000, 0.05f);
+                sheen = 0.030f;
+                blurDp = 20f; refrDp = 3.4f; bevelDp = 6f;
             } else if (accent) {
-                tint = argb(0xFFFFFF, 0.700f);
-                rimColor = 0x000000;
-                rimStart = 0.20f; rimMid = 0.055f; rimEnd = 0.12f;
-                glow = argb(0x3B82F6, 0.085f);
-                press = argb(0x000000, 0.06f);
-                sheen = 0.095f;
-                blurDp = 15f; refrDp = 4.4f; bevelDp = 7f;
+                // 浅色「选择截图」胶囊：极低白色填充，透出背景模糊与环境色晕
+                tint = argb(0xFFFFFF, 0.30f);
+                rimColor = 0x64748B;
+                rimStart = 0.22f; rimMid = 0.05f; rimEnd = 0.12f;
+                glow = argb(0x3B82F6, 0.10f);
+                press = argb(0x000000, 0.05f);
+                sheen = 0.025f;
+                blurDp = 20f; refrDp = 4.0f; bevelDp = 7f;
             } else {
-                tint = argb(0xFFFFFF, 0.620f);
-                rimColor = 0x000000;
-                rimStart = 0.17f; rimMid = 0.045f; rimEnd = 0.10f;
-                glow = argb(0x3B82F6, 0.060f);
-                press = argb(0x000000, 0.06f);
-                sheen = 0.075f;
-                blurDp = 15f; refrDp = 4.4f; bevelDp = 7f;
+                // 浅色圆形辅助键与机型胶囊：轻透冷白玻璃，不再厚重发灰
+                tint = argb(0xFFFFFF, 0.22f);
+                rimColor = 0x64748B;
+                rimStart = 0.17f; rimMid = 0.04f; rimEnd = 0.09f;
+                glow = argb(0x3B82F6, 0.08f);
+                press = argb(0x000000, 0.05f);
+                sheen = 0.020f;
+                blurDp = 20f; refrDp = 4.0f; bevelDp = 7f;
             }
         }
 

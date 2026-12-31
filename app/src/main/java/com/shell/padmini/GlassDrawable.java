@@ -270,11 +270,11 @@ public class GlassDrawable extends Drawable {
             cv.drawRect(rect, grainPaint);
             glow.setShader(new LinearGradient(rect.left, rect.top,
                     rect.right * 0.65f, rect.bottom * 0.65f,
-                    0x14FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+                    0x0CFFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
             cv.drawRect(rect, glow);
-            // 下边缘内侧柔光，呼应液感玻璃按钮的亮底边
-            glow.setShader(new LinearGradient(0, rect.bottom - rect.height() * 0.17f,
-                    0, rect.bottom, 0x00FFFFFF, 0x36FFFFFF, Shader.TileMode.CLAMP));
+            // 极细底部内缘柔光
+            glow.setShader(new LinearGradient(0, rect.bottom - rect.height() * 0.14f,
+                    0, rect.bottom, 0x00FFFFFF, 0x12FFFFFF, Shader.TileMode.CLAMP));
             cv.drawRect(rect, glow);
         }
         cv.restore();

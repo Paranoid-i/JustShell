@@ -277,6 +277,7 @@ public class MainActivity extends Activity {
         buttonPanel.setClipChildren(false);
         buttonPanel.setClipToPadding(false);
         pickBtn = makeCapsuleButton("选择截图", LinearIcons.PHOTO, true);
+        pickBtn.setLabelWeight(false);
         pickBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -705,7 +706,7 @@ public class MainActivity extends Activity {
                 getResources().getDisplayMetrics().density, darkUi, selected);
     }
 
-    /** 机型列表等浮层专用：约 78%~80% 微透磨砂面板，窗后模糊 + 细霜面颗粒，外框圆角 18dp。 */
+    /** 机型列表等浮层专用：深灰蓝/冷灰蓝微透磨砂面板，窗后模糊 + 细霜面颗粒，外框圆角 18dp。 */
     private Drawable panelGlass(boolean selected) {
         GlassDrawable g = new GlassDrawable(dp(18),
                 getResources().getDisplayMetrics().density, darkUi, selected);
@@ -832,7 +833,7 @@ public class MainActivity extends Activity {
                         preview.setModel(modelId);
                         preview.setNeutralShadow(bg == Color.WHITE);
                         preview.setMockup(co.preview);
-                        GlassBackdrop.setColorSource(co.preview);
+                        root.setAmbientSource(co.preview);
                         refreshGlassBackdrop();
                         bgRecomposing = false;
                         saveBtn.setEnabled(true);
@@ -963,7 +964,7 @@ public class MainActivity extends Activity {
                         preview.setModel(modelId);
                         preview.setNeutralShadow(bg == Color.WHITE);
                         preview.setMockup(co.preview);
-                        GlassBackdrop.setColorSource(co.preview);
+                        root.setAmbientSource(co.preview);
                         refreshGlassBackdrop();
                         bgRecomposing = false;
                         saveBtn.setEnabled(true);
@@ -1171,9 +1172,11 @@ public class MainActivity extends Activity {
             modelBtn.setOutlineSpotShadowColor(sc);
             modelBtn.setOutlineAmbientShadowColor(sc);
         }
-        int color = darkUi ? 0xFFF2F2F2 : 0xFF1A1A1A;
+        int color = darkUi ? 0xFFF2F2F2 : 0xFF111827;
         modelBtn.setTextColor(color);
-        modelChevron = new ChevronDrawable(color,
+        // 箭头保持 65% 透明度，视觉比机型文字更克制
+        int chevronColor = darkUi ? 0xA6FFFFFF : 0xA6111827;
+        modelChevron = new ChevronDrawable(chevronColor,
                 getResources().getDisplayMetrics().density);
         modelChevron.setExpanded(modelMenuOpen, false);
         modelBtn.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, modelChevron, null);
@@ -1256,7 +1259,7 @@ public class MainActivity extends Activity {
         pw.setFocusable(false);
         pw.setTouchable(true);
         pw.setBackgroundDrawable(new ColorDrawable(0x00000000));
-        pw.setElevation(dp(12));
+        pw.setElevation(dp(16));
         holder[0] = pw;
         modelPopup = pw;
         pw.setOnDismissListener(new PopupWindow.OnDismissListener() {
@@ -1428,7 +1431,7 @@ public class MainActivity extends Activity {
         @Override public int getIntrinsicHeight() { return (int) (10 * density + 0.5f); }
     }
 
-    /** 标题右侧「微信快速分享」状态小点：绿色开启微信好友分享，蓝色关闭走系统分享。 */
+    /** 标题右侧「微信快速分享」状态小点：星光蓝开启微信好友分享，冷灰蓝关闭走系统分享。 */
     private class QuickDot extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private boolean checked = false;
@@ -1456,9 +1459,10 @@ public class MainActivity extends Activity {
             float d = getResources().getDisplayMetrics().density;
             float cx = 7f * d;   // 视觉小点保持原位置/原大小，热区扩大到 48dp
             float cy = getHeight() / 2f;
-            float r = 4.5f * d;
+            float r = 4.2f * d;
             paint.setStyle(Paint.Style.FILL);
-            paint.setColor(checked ? 0xFF07C160 : 0xFF2979FF);
+            // 统一到「黑 + 灰白 + 冷蓝」色系：开启为偏冷星光蓝，关闭为低饱和冷灰蓝
+            paint.setColor(checked ? 0xFF7DA8FF : 0xFF5B6B82);
             c.drawCircle(cx, cy, r, paint);
         }
     }

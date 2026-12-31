@@ -92,14 +92,14 @@ final class AgslGlass {
             "    col += glowColor.rgb * (glowColor.a * bottomFall * bottomFall);\n" +
             "    // broad glossy top light + hairline top edge highlight\n" +
             "    float topGloss = sat(1.0 - uv.y * 1.55);\n" +
-            "    col += float3(1.0, 1.0, 1.0) * (sheen * 0.55 * topGloss * topGloss);\n" +
+            "    col += float3(1.0, 1.0, 1.0) * (sheen * 0.22 * topGloss * topGloss);\n" +
             "    float topEdge = sat(1.0 - inside / max(bevel * 0.42, 1.0)) * sat(1.0 - uv.y * 2.4);\n" +
-            "    col += float3(1.0, 1.0, 1.0) * (sheen * 1.25 * topEdge);\n" +
-            "    // luminous inner bottom edge (liquid glass bright lower rim)\n" +
-            "    float bottomBand = 1.0 - sat(inside / max(bevel * 0.30, 1.0));\n" +
-            "    float bottomGlow = bottomBand * sat((uv.y - 0.55) * 2.8);\n" +
-            "    col += float3(1.0, 1.0, 1.0) * (bottomGlow * (0.20 + pressAmount * 0.08));\n" +
-            "    col += glowColor.rgb * (glowColor.a * bottomGlow * 0.9);\n" +
+            "    col += float3(1.0, 1.0, 1.0) * (sheen * 1.0 * topEdge);\n" +
+            "    // restrained luminous inner bottom edge (dark optical glass)\n" +
+            "    float bottomBand = 1.0 - sat(inside / max(bevel * 0.28, 1.0));\n" +
+            "    float bottomGlow = bottomBand * sat((uv.y - 0.58) * 2.8);\n" +
+            "    col += float3(1.0, 1.0, 1.0) * (bottomGlow * (0.050 + pressAmount * 0.05));\n" +
+            "    col += glowColor.rgb * (glowColor.a * bottomGlow * 0.45);\n" +
             "\n" +
             "    // 0.75dp fresnel rim: bright top-left, crisp sides, bright bottom edge\n" +
             "    float rimBand = 1.0 - sat(inside / max(rimWidth, 0.75));\n" +
