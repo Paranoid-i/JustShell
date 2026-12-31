@@ -1,13 +1,9 @@
 package com.shell.padmini;
 
 import android.content.Context;
-import android.graphics.Bitmap;
-import android.graphics.BitmapShader;
 import android.graphics.Canvas;
-import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.RadialGradient;
-import android.graphics.Rect;
 import android.graphics.Shader;
 import android.util.AttributeSet;
 import android.view.View;
@@ -20,10 +16,7 @@ import android.widget.LinearLayout;
 public class WorkbenchLayout extends LinearLayout {
     private boolean darkUi = true;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint ambientPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-    private static final Paint AMBIENT_FILTER = new Paint(Paint.FILTER_BITMAP_FLAG);
     private View sceneSource;
-    private Bitmap ambientTiny;
 
     public WorkbenchLayout(Context context) {
         this(context, null);
@@ -44,37 +37,6 @@ public class WorkbenchLayout extends LinearLayout {
         return darkUi;
     }
 
-    /** 设置底部环境色晕来源（当前预览成图）；取成图下半部分 10×6 色块，铺在底部背景上可见、也可被玻璃折射。 */
-    void setAmbientSource(Bitmap src) {
-        if (ambientTiny != null && !ambientTiny.isRecycled()) ambientTiny.recycle();
-        ambientTiny = null;
-        if (src != null && !src.isRecycled() && src.getWidth() >= 8 && src.getHeight() >= 8) {
-            Bitmap tiny = Bitmap.createBitmap(10, 6, Bitmap.Config.ARGB_8888);
-            Canvas tc = new Canvas(tiny);
-            tc.drawBitmap(src,
-                    new Rect(0, src.getHeight() / 2, src.getWidth(), src.getHeight()),
-                    new Rect(0, 0, 10, 6), AMBIENT_FILTER);
-            ambientTiny = tiny;
-        }
-        invalidate();
-    }
-
-    private void drawAmbientWash(Canvas canvas, int w, int h) {
-        Bitmap tiny = ambientTiny;
-        if (tiny == null || tiny.isRecycled() || w <= 0 || h <= 0) return;
-        float left = -w * 0.05f, top = h * 0.52f;
-        float width = w * 1.10f, height = h * 0.55f;
-        BitmapShader sh = new BitmapShader(tiny, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
-        Matrix m = new Matrix();
-        m.setScale(width / 10f, height / 6f);
-        m.postTranslate(left, top);
-        sh.setLocalMatrix(m);
-        ambientPaint.setShader(sh);
-        ambientPaint.setAlpha(darkUi ? 54 : 30);
-        canvas.drawRect(left, top, left + width, top + height, ambientPaint);
-        ambientPaint.setShader(null);
-    }
-
     /** 只绘制工作台底层背景（不含子 View），供 AGSL 玻璃折射/模糊采样。 */
     void drawBackground(Canvas canvas, int w, int h) {
         if (w <= 0 || h <= 0) return;
@@ -90,9 +52,9 @@ public class WorkbenchLayout extends LinearLayout {
         // 底部操作区背后的暗蓝环境光：让低透明度按钮的模糊 / 折射有可感知的光源
         float bx = w * 0.5f;
         float by = h - getPaddingBottom() - 64f * d;
-        paint.setShader(new RadialGradient(bx, by, 250f * d,
-                darkUi ? new int[]{0x1F3B82F6, 0x000A0B0E}
-                        : new int[]{0x143B82F6, 0x00F4F6FA},
+        paint.setShader(new RadialGradient(bx, by, 235f * d,
+                darkUi ? new int[]{0x2B1D4ED8, 0x000A0B0E}
+                        : new int[]{0x163B82F6, 0x00F4F6FA},
                 new float[]{0f, 1f}, Shader.TileMode.CLAMP));
         canvas.drawRect(0, 0, w, h, paint);
         // 右上角机型胶囊背后的微弱冷蓝光
@@ -104,11 +66,9 @@ public class WorkbenchLayout extends LinearLayout {
                 new float[]{0f, 1f}, Shader.TileMode.CLAMP));
         canvas.drawRect(0, 0, w, h, paint);
         paint.setShader(null);
-        // 导入截图后：预览成图下方的色块化作可见的底部环境色晕，给暗透玻璃提供真实折射背景
-        drawAmbientWash(canvas, w, h);
-        // 极低透明度点阵网格（暗色约 9%，让空状态玻璃边缘有可折射的细节）
+        // 极低透明度点阵网格（约 5%），不干扰选图后的色彩判断
         paint.setShader(null);
-        paint.setColor(darkUi ? 0x17FFFFFF : 0x0F000000);
+        paint.setColor(darkUi ? 0x0DFFFFFF : 0x0D000000);
         float gap = 20f * d;
         float r = Math.max(1f, 1.05f * d);
         float ox = (w % gap) * 0.5f;

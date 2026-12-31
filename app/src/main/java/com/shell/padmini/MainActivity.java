@@ -833,7 +833,7 @@ public class MainActivity extends Activity {
                         preview.setModel(modelId);
                         preview.setNeutralShadow(bg == Color.WHITE);
                         preview.setMockup(co.preview);
-                        root.setAmbientSource(co.preview);
+                        GlassBackdrop.setColorSource(co.preview);
                         refreshGlassBackdrop();
                         bgRecomposing = false;
                         saveBtn.setEnabled(true);
@@ -964,7 +964,7 @@ public class MainActivity extends Activity {
                         preview.setModel(modelId);
                         preview.setNeutralShadow(bg == Color.WHITE);
                         preview.setMockup(co.preview);
-                        root.setAmbientSource(co.preview);
+                        GlassBackdrop.setColorSource(co.preview);
                         refreshGlassBackdrop();
                         bgRecomposing = false;
                         saveBtn.setEnabled(true);
