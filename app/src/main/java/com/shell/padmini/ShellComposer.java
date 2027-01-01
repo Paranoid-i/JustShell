@@ -21,7 +21,7 @@ import java.util.Locale;
 
 /**
  * 套壳合成核心：把截图放进透明屏壳，输出带留白底色的成品图。
- * 支持 6 种机型：0 = OPPO Pad mini（默认）、1 = Xiaomi 17、2 = Xiaomi 18 Pro、3 = Xiaomi 15 Ultra、4 = vivo S30 Pro mini、5 = Xiaomi Pad 7 Ultra。
+ * 支持 7 种机型：0 = OPPO Pad mini（默认）、1 = Xiaomi 17、2 = Xiaomi 18 Pro、3 = Xiaomi 15 Ultra、4 = vivo S30 Pro mini、5 = Xiaomi Pad 7 Ultra、6 = Xiaomi 18 Pro 背屏。
  * MainActivity（手动选图/预览）与 ShareRelayActivity（外部分享静默套壳）共用，
  * 机型选择持久化在 SharedPreferences，外部分享时与 App 内选择保持一致。
  */
@@ -33,8 +33,9 @@ public class ShellComposer {
     public static final int MODEL_MI15U = 3;
     public static final int MODEL_VIVO = 4;
     public static final int MODEL_PAD7U = 5;
-    public static final int MODEL_COUNT = 6;
-    public static final String[] MODEL_NAMES = {"OPPO Pad mini", "Xiaomi 17", "Xiaomi 18 Pro", "Xiaomi 15 Ultra", "vivo S30 Pro mini", "Xiaomi Pad 7 Ultra"};
+    public static final int MODEL_MI18P_BACK = 6;
+    public static final int MODEL_COUNT = 7;
+    public static final String[] MODEL_NAMES = {"OPPO Pad mini", "Xiaomi 17", "Xiaomi 18 Pro", "Xiaomi 15 Ultra", "vivo S30 Pro mini", "Xiaomi Pad 7 Ultra", "Xiaomi 18 Pro 背屏"};
     /** 留白模式：自动取输入截图的边缘主色并做色彩延伸（默认）。 */
     public static final int BG_AUTO = 0;
 
@@ -49,6 +50,7 @@ public class ShellComposer {
     private static final double RATIO_MI18P = 2436.0 / 1120.0;  // Xiaomi 18 Pro = 2.175（真机 1120×2436）
     private static final double RATIO_MI15U = 3200.0 / 1440.0;   // Xiaomi 15 Ultra ≈ 2.222（1440×3200）
     private static final double RATIO_VIVO = 2640.0 / 1216.0;   // vivo S30 Pro mini ≈ 2.171（2640×1216）
+    private static final double RATIO_MI18P_BACK = 909.0 / 596.0; // Xiaomi 18 Pro 背屏 ≈ 1.525（909×596，横向背屏）
 
     // OPPO Pad Mini：输出画布四周留白（像素）
     public static final int MARGIN = 205;
@@ -73,6 +75,11 @@ public class ShellComposer {
     // 原 {52,46,1370,2910} 为 1319×2865（0.46038），上下各多裁约 1.9 壳像素（约 1.6px 截图）
     private static final int[] MI18P_RECT = {53, 47, 1368, 2908};
     private static final int MI18P_MARGIN = 209;
+    // Xiaomi 18 Pro 背屏透明壳（用户上传白色背面+背屏母图重制，补全底部机身）：1208x2364，
+    // 背屏显示孔 909x596，两颗摄像头压在屏幕左侧（壳层保留为不透明模组，合成时屏幕蒙版整块铺满再叠壳）
+    private static final int[] MI18P_BACK_RECT = {152, 120, 1060, 715};
+    private static final float[] MI18P_BACK_SCR = {152.0f, 120.0f, 1061.0f, 716.0f, 86.0f};
+    private static final int MI18P_BACK_MARGIN = 180;
     // Xiaomi 15 Ultra 新 1544x3301 透明底模板重制（黑/白留白共用同一张透明壳），屏幕显示区，留白 234
     // 透明孔 bbox 1438×3197（0.44980≈真机 1440×3200 的 0.45），cover 纵向零裁剪、仅横向裁约 0.3px
     private static final int[] MI15U_RECT = {47, 48, 1484, 3244};
@@ -92,6 +99,8 @@ public class ShellComposer {
     private static final float[] MI15U_SCR = {47.49f, 48.29f, 1484.44f, 3244.21f, 146.62f};
     // vivo S30 Pro mini 屏幕解析圆角矩形
     private static final float[] VIVO_SCR = {104.17f, 93.66f, 1644.13f, 3437.85f, 192.34f};
+    // 18 Pro 背屏外接显示区（909×596，圆角按孔内缘拟合；合成时用略小圆角蒙版垫到黑边下方）
+    private static final float[] MI18P_BACK_SCR_MASK = {152.0f, 120.0f, 1061.0f, 716.0f, 86.0f};
 
     /**
      * 启动时按当前设备自动识别机型：
@@ -168,6 +177,16 @@ public class ShellComposer {
         return bestD <= 0.035 ? best : -1;
     }
 
+    /** 当前设备是否为 Xiaomi 18 Pro（用于背屏截图识别的机型加权，不改变正面壳的设备识别结果）。 */
+    private static boolean isXiaomi18ProDevice() {
+        String model = String.valueOf(Build.MODEL).toLowerCase(Locale.US);
+        String device = String.valueOf(Build.DEVICE).toLowerCase(Locale.US);
+        String product = String.valueOf(Build.PRODUCT).toLowerCase(Locale.US);
+        String name = model + " " + device + " " + product;
+        return model.startsWith("2609bpn61") || model.equals("m154ff") || model.equals("m610bb")
+                || model.equals("m962fa") || name.contains("xiaomi 18 pro");
+    }
+
     public static int getModel(Context ctx) {
         int id = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).getInt(KEY_MODEL, MODEL_PAD);
         return (id >= 0 && id < MODEL_COUNT) ? id : MODEL_PAD;
@@ -188,7 +207,9 @@ public class ShellComposer {
         if (id < 0 || id >= MODEL_COUNT) return;
         android.content.SharedPreferences.Editor e = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit();
         e.putInt(KEY_MODEL, id);
-        if (id != MODEL_PAD && id != MODEL_PAD7U) e.putInt(KEY_LAST_PHONE, id);
+        if (id != MODEL_PAD && id != MODEL_PAD7U && id != MODEL_MI18P_BACK) {
+            e.putInt(KEY_LAST_PHONE, id);
+        }
         e.apply();
     }
 
@@ -207,9 +228,20 @@ public class ShellComposer {
         double d18 = Math.abs(r - RATIO_MI18P) / RATIO_MI18P;
         double d15 = Math.abs(r - RATIO_MI15U) / RATIO_MI15U;
         double dv = Math.abs(r - RATIO_VIVO) / RATIO_VIVO;
+        double dBack = Math.abs(r - RATIO_MI18P_BACK) / RATIO_MI18P_BACK;
         double dPhone = Math.min(Math.min(d17, Math.min(d18, d15)), dv);
+        int lo0 = (int) Math.min(w, h), hi0 = (int) Math.max(w, h);
+        boolean exactPadRes = (lo0 == 2136 && hi0 == 3200) || (lo0 == 1680 && hi0 == 2520);
+        // 背屏是横向大屏（≈1.525），会与 3:2 平板很接近：原生平板分辨率优先判平板；
+        // 其余接近背屏比例的横向截图判 18 Pro 背屏；若当前设备本身是 18 Pro，则放宽到 1.33~1.72 便于识别裁切/分享图。
+        boolean nearPadRatio = dPad <= 0.006;
+        boolean backShot = (w >= h) && !exactPadRes
+                && (dBack <= 0.007 || (isXiaomi18ProDevice() && !nearPadRatio
+                && r >= 1.33 && r <= 1.72));
         int picked;
-        if (dPad <= dPhone) {
+        if (backShot) {
+            picked = MODEL_MI18P_BACK;
+        } else if (dPad <= dPhone) {
             // 两款平板均为 3:2，仅能靠原生分辨率精确区分；非常规 3:2 截图沿用用户当前/已选的平板型号。
             int lo = (int) Math.min(w, h), hi = (int) Math.max(w, h);
             if (lo == 2136 && hi == 3200) {
@@ -229,7 +261,7 @@ public class ShellComposer {
                 else picked = d17 <= d18 ? MODEL_MI17 : MODEL_MI18P;
             } else {
                 int cur = getModel(ctx);
-                if (cur != MODEL_PAD && cur != MODEL_PAD7U) {
+                if (cur != MODEL_PAD && cur != MODEL_PAD7U && cur != MODEL_MI18P_BACK) {
                     picked = cur;
                 } else {
                     int last = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE)
@@ -396,13 +428,19 @@ public class ShellComposer {
     /** 生成透明底的机身+截图合成层（机身外 alpha=0），供导出图垫背景和预览悬浮共用。 */
     private static Bitmap renderDeviceLayer(Context ctx, Bitmap shot, boolean whiteShell) {
         int model = getModel(ctx);
-        boolean land = shot.getWidth() >= shot.getHeight();
+        boolean isBack = (model == MODEL_MI18P_BACK);
+        // 背屏壳本身是竖置手机（屏幕横向长在机身上），无论截图横竖都不旋转机身
+        boolean land = !isBack && shot.getWidth() >= shot.getHeight();
 
         boolean isPad = (model == MODEL_PAD || model == MODEL_PAD7U);
         int shellRes;
         int[] rect;
         int margin;
-        if (model == MODEL_PAD) {
+        if (model == MODEL_MI18P_BACK) {
+            shellRes = R.drawable.shell_xiaomi18pro_back;
+            rect = MI18P_BACK_RECT;
+            margin = MI18P_BACK_MARGIN;
+        } else if (model == MODEL_PAD) {
             shellRes = land ? R.drawable.shell_land : R.drawable.shell_portrait;
             rect = land ? LAND : PORT;
             margin = MARGIN;
@@ -450,6 +488,7 @@ public class ShellComposer {
         else if (model == MODEL_MI18P) scr = MI18P_SCR.clone();
         else if (model == MODEL_MI15U) scr = MI15U_SCR.clone();
         else if (model == MODEL_VIVO) scr = VIVO_SCR.clone();
+        else if (model == MODEL_MI18P_BACK) scr = MI18P_BACK_SCR_MASK.clone();
 
         Bitmap shell = BitmapFactory.decodeResource(ctx.getResources(), shellRes);
         if (shell == null) return null;
@@ -578,8 +617,8 @@ public class ShellComposer {
                     }
                 }
             }
-        } else if (land && scr != null) {
-            // 横屏手机壳（竖屏壳逆时针转 90°，前置摄像头贴近左侧黑边）：
+        } else if ((land && scr != null) || isBack) {
+            // 横屏手机壳（竖屏壳逆时针转 90°，前置摄像头贴近左侧黑边）；18 Pro 背屏同理：
             // 逐行透明段长度阈值会把「黑边到摄像头」之间的短透明段误当成机身外而丢弃，
             // 导致该处缺蒙版、底色黑/白块从黑边一直延伸到摄像头。
             // 横屏直接按解析屏幕圆角矩形光栅化整块蒙版（摄像头区域也铺满截图，
@@ -614,7 +653,7 @@ public class ShellComposer {
         // OPPO Pad mini 仍维持原有 ALPHA_8 配置，不扩大改动范围。
         Bitmap mask = Bitmap.createBitmap(maskW, maskH,
                 (isPad && model != MODEL_PAD7U) ? Bitmap.Config.ALPHA_8 : Bitmap.Config.ARGB_8888);
-        if (!isPad && land && scr != null) {
+        if ((!isPad && land && scr != null) || isBack) {
             Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
             mPaint.setColor(0xFFFFFFFF);
             Canvas mc = new Canvas(mask);
@@ -743,6 +782,10 @@ public class ShellComposer {
      */
     public static float previewCornerRatio(int model, boolean land) {
         float rPx, exportW;
+        if (model == MODEL_MI18P_BACK) {
+            // 背屏壳输出始终是竖置手机（即使截图本身是横向），预览卡片圆角按机身轮廓圆角 189px 计算
+            return 189f / (1208f + MI18P_BACK_MARGIN * 2f);
+        }
         if (model == MODEL_PAD) {
             rPx = 90f;                       // OPPO Pad mini 屏幕圆角（壳像素）
             exportW = (land ? 2048f : 1400f) + MARGIN * 2f;
@@ -767,6 +810,9 @@ public class ShellComposer {
 
     /** 未选图时首页展示用：按机型与当前留白底色选取对应壳素材（与 compose 的选择规则完全一致）。 */
     public static int shellResourceFor(int model, boolean padLandscape, int bgColor) {
+        if (model == MODEL_MI18P_BACK) {
+            return R.drawable.shell_xiaomi18pro_back;
+        }
         if (model == MODEL_PAD) {
             return padLandscape ? R.drawable.shell_land : R.drawable.shell_portrait;
         }
@@ -790,11 +836,12 @@ public class ShellComposer {
     /** 未选图时的空壳预览：对应机型素材 + 同一留白底色及同比例留白，缩小到适合预览的内存尺寸。 */
     public static Bitmap renderShellPreview(Context ctx, int model, int bgColor, boolean padLandscape) {
         int res = shellResourceFor(model, padLandscape, bgColor);
-        int margin = model == MODEL_PAD ? MARGIN
+        int margin = model == MODEL_MI18P_BACK ? MI18P_BACK_MARGIN
+                : (model == MODEL_PAD ? MARGIN
                 : (model == MODEL_PAD7U ? PAD7U_MARGIN
                 : (model == MODEL_MI17 ? MI17_MARGIN
                 : (model == MODEL_MI15U ? MI15U_MARGIN
-                : (model == MODEL_VIVO ? VIVO_MARGIN : MI18P_MARGIN))));
+                : (model == MODEL_VIVO ? VIVO_MARGIN : MI18P_MARGIN)))));
         BitmapFactory.Options bounds = new BitmapFactory.Options();
         bounds.inJustDecodeBounds = true;
         BitmapFactory.decodeResource(ctx.getResources(), res, bounds);

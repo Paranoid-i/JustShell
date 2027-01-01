@@ -83,6 +83,9 @@ public class DevicePlaceholderView extends View {
             case ShellComposer.MODEL_PAD7U:
                 portrait = 824f / 1230f;
                 break;
+            case ShellComposer.MODEL_MI18P_BACK:
+                portrait = 1126f / 2340f;
+                break;
             default:
                 portrait = 1296f / 1940f;
                 break;
@@ -99,6 +102,7 @@ public class DevicePlaceholderView extends View {
             case ShellComposer.MODEL_MI15U: return 0.095f;
             case ShellComposer.MODEL_VIVO: return 0.124f;
             case ShellComposer.MODEL_PAD7U: return 0.057f;
+            case ShellComposer.MODEL_MI18P_BACK: return 0.155f;
             default: return 0.10f;
         }
     }
