@@ -84,7 +84,7 @@ public class DevicePlaceholderView extends View {
                 portrait = 824f / 1230f;
                 break;
             case ShellComposer.MODEL_MI18P_BACK:
-                portrait = 1126f / 2340f;
+                portrait = 1126f / 1797f;
                 break;
             default:
                 portrait = 1296f / 1940f;

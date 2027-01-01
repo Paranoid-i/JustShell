@@ -21,7 +21,8 @@ import java.util.Locale;
 
 /**
  * 套壳合成核心：把截图放进透明屏壳，输出带留白底色的成品图。
- * 支持 7 种机型：0 = OPPO Pad mini（默认）、1 = Xiaomi 17、2 = Xiaomi 18 Pro、3 = Xiaomi 15 Ultra、4 = vivo S30 Pro mini、5 = Xiaomi Pad 7 Ultra、6 = Xiaomi 18 Pro 背屏。
+ * 支持 6 种可选机型：0 = OPPO Pad mini（默认）、1 = Xiaomi 17、2 = Xiaomi 18 Pro、3 = Xiaomi 15 Ultra、4 = vivo S30 Pro mini、5 = Xiaomi Pad 7 Ultra；
+ * 另有内部机型 6 = Xiaomi 18 Pro 背屏，不占菜单选项，按设备机型与截图比例自动识别切换。
  * MainActivity（手动选图/预览）与 ShareRelayActivity（外部分享静默套壳）共用，
  * 机型选择持久化在 SharedPreferences，外部分享时与 App 内选择保持一致。
  */
@@ -33,9 +34,11 @@ public class ShellComposer {
     public static final int MODEL_MI15U = 3;
     public static final int MODEL_VIVO = 4;
     public static final int MODEL_PAD7U = 5;
+    /** 18 Pro 背屏为自动识别内部机型，不占用菜单选项：用户可选机型仍为 0~5。 */
     public static final int MODEL_MI18P_BACK = 6;
-    public static final int MODEL_COUNT = 7;
-    public static final String[] MODEL_NAMES = {"OPPO Pad mini", "Xiaomi 17", "Xiaomi 18 Pro", "Xiaomi 15 Ultra", "vivo S30 Pro mini", "Xiaomi Pad 7 Ultra", "Xiaomi 18 Pro 背屏"};
+    public static final int MODEL_COUNT = 6;
+    private static final int MODEL_TOTAL = 7;
+    public static final String[] MODEL_NAMES = {"OPPO Pad mini", "Xiaomi 17", "Xiaomi 18 Pro", "Xiaomi 15 Ultra", "vivo S30 Pro mini", "Xiaomi Pad 7 Ultra"};
     /** 留白模式：自动取输入截图的边缘主色并做色彩延伸（默认）。 */
     public static final int BG_AUTO = 0;
 
@@ -75,7 +78,7 @@ public class ShellComposer {
     // 原 {52,46,1370,2910} 为 1319×2865（0.46038），上下各多裁约 1.9 壳像素（约 1.6px 截图）
     private static final int[] MI18P_RECT = {53, 47, 1368, 2908};
     private static final int MI18P_MARGIN = 209;
-    // Xiaomi 18 Pro 背屏透明壳（用户上传白色背面+背屏母图重制，补全底部机身）：1208x2364，
+    // Xiaomi 18 Pro 背屏透明壳（用户上传白色背面+背屏母图原样重制，不做底部补全）：1208x1809，
     // 背屏显示孔 909x596，两颗摄像头压在屏幕左侧（壳层保留为不透明模组，合成时屏幕蒙版整块铺满再叠壳）
     private static final int[] MI18P_BACK_RECT = {152, 120, 1060, 715};
     private static final float[] MI18P_BACK_SCR = {152.0f, 120.0f, 1061.0f, 716.0f, 86.0f};
@@ -189,7 +192,13 @@ public class ShellComposer {
 
     public static int getModel(Context ctx) {
         int id = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).getInt(KEY_MODEL, MODEL_PAD);
-        return (id >= 0 && id < MODEL_COUNT) ? id : MODEL_PAD;
+        return (id >= 0 && id < MODEL_TOTAL) ? id : MODEL_PAD;
+    }
+
+    /** 界面机型文案：18 Pro 背屏为自动识别内部机型，不新增菜单选项，界面仍显示 Xiaomi 18 Pro。 */
+    public static String modelDisplayName(int id) {
+        if (id == MODEL_MI18P_BACK) return MODEL_NAMES[MODEL_MI18P];
+        return (id >= 0 && id < MODEL_NAMES.length) ? MODEL_NAMES[id] : MODEL_NAMES[0];
     }
 
     /** 接收到外部输入图片套壳后，是否直接拉起微信好友分享页；默认开启，关闭则走系统分享。 */
@@ -204,7 +213,7 @@ public class ShellComposer {
     }
 
     public static void setModel(Context ctx, int id) {
-        if (id < 0 || id >= MODEL_COUNT) return;
+        if (id < 0 || id >= MODEL_TOTAL) return;
         android.content.SharedPreferences.Editor e = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit();
         e.putInt(KEY_MODEL, id);
         if (id != MODEL_PAD && id != MODEL_PAD7U && id != MODEL_MI18P_BACK) {

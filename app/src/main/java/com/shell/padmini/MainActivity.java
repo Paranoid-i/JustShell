@@ -1157,7 +1157,7 @@ public class MainActivity extends Activity {
 
     private void updateModelBtnText() {
         if (modelBtn != null) {
-            modelBtn.setText(ShellComposer.MODEL_NAMES[modelId]);
+            modelBtn.setText(ShellComposer.modelDisplayName(modelId));
         }
     }
 
@@ -1201,7 +1201,9 @@ public class MainActivity extends Activity {
 
         for (int i = 0; i < ShellComposer.MODEL_COUNT; i++) {
             final int id = i;
-            final boolean sel = (i == modelId);
+            // 自动切到 18 Pro 背屏壳时，菜单仍只有 6 个原选项；高亮对应的 Xiaomi 18 Pro
+            final boolean sel = (i == modelId)
+                    || (modelId == ShellComposer.MODEL_MI18P_BACK && i == ShellComposer.MODEL_MI18P);
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);

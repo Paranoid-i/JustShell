@@ -10,11 +10,11 @@
 把手机 / 平板截图一键合成为带真实机身边框与可调留白的展示图，保存到相册或直接分享给好友。
 </p>
 
-<p align="center"><code>3.0.6</code> · <code>versionCode 99</code> · Android 5.0+（API 21） · 约 4.7MB · 无广告 · 无联网权限</p>
+<p align="center"><code>3.0.7</code> · <code>versionCode 100</code> · Android 5.0+（API 21） · 约 4.3MB · 无广告 · 无联网权限</p>
 
 <p align="center">
   <a href="https://github.com/Paranoid-i/JustShell/releases/latest">
-    <img src="https://img.shields.io/badge/Download-JustShell%203.0.6-3B82F6?style=for-the-badge&logo=android&logoColor=white" alt="Download APK">
+    <img src="https://img.shields.io/badge/Download-JustShell%203.0.7-3B82F6?style=for-the-badge&logo=android&logoColor=white" alt="Download APK">
   </a>
   <a href="https://github.com/Paranoid-i/JustShell/blob/main/LICENSE">
     <img src="https://img.shields.io/badge/License-MIT-111827?style=for-the-badge" alt="License: MIT">
@@ -31,8 +31,8 @@
 
 ## 特性
 
-- **7 款机型模板**：OPPO Pad mini、Xiaomi 17、Xiaomi 18 Pro、Xiaomi 15 Ultra、vivo S30 Pro mini、Xiaomi Pad 7 Ultra、Xiaomi 18 Pro 背屏。
-- **自动适配**：自动识别本机机型与截图比例，横竖屏均可套壳；导入后自动切换对应模板；Xiaomi 18 Pro 背屏按 909×596（≈1.525）横向屏幕比例自动匹配，并优先避免与 3:2 平板冲突。
+- **6 款可选机型模板**：OPPO Pad mini、Xiaomi 17、Xiaomi 18 Pro、Xiaomi 15 Ultra、vivo S30 Pro mini、Xiaomi Pad 7 Ultra。
+- **自动适配**：自动识别本机机型与截图比例，横竖屏均可套壳；导入后自动切换对应模板；Xiaomi 18 Pro 背屏按设备机型与 909×596（≈1.525）横向屏幕比例自动匹配，不新增菜单选项，并优先避免与 3:2 平板冲突。
 - **精细合成**：按机型 R 角、挖孔、刘海与机身轮廓裁切，保留摄像头与镜头细节；Pad 7 Ultra 刘海矢量平滑重绘。
 - **三种留白底色**：智能取色（从截图边缘延伸柔和渐变）、纯白、纯黑；导出时可选择留白大小。
 - **高倍清晰导出**：按输入截图分辨率同步放大渲染，高倍缩放导出无损 PNG，文字不压缩发虚。
@@ -43,18 +43,18 @@
 
 ## 下载与安装
 
-1. 前往 [Releases](../../releases/latest) 下载最新 `JustShell.apk`（当前为 `3.0.6`，`versionCode 99`）。
+1. 前往 [Releases](../../releases/latest) 下载最新 `JustShell.apk`（当前为 `3.0.7`，`versionCode 100`）。
 2. 在 Android 设备上允许安装未知来源应用后安装。
 3. 首次打开默认进入工作台；点击右上角机型胶囊可切换设备外壳，点击「选择截图」导入图片。
 
 > 系统要求：Android 5.0（API 21）及以上。Android 13（API 33）及以上启用 AGSL 玻璃渲染；
 > 低版本、无硬件加速或 shader 不可用时自动使用软件缓存玻璃回退，功能不受影响。
 
-校验值（3.0.6 APK）：
+校验值（3.0.7 APK）：
 
 ```text
-SHA-256  873483740d88753a83119ae5793abe48f3a653829bd967033ad590f647fdc65a
-Size     4,688,464 bytes
+SHA-256  4acb9845a22541756393038f538fecdbec8ed7f9745d569c2e3e364365deb927
+Size     4,274,768 bytes
 ```
 
 ## 使用方法
@@ -71,8 +71,7 @@ Size     4,688,464 bytes
 | --- | --- | --- |
 | OPPO Pad mini | 平板横 / 竖屏 | 圆角与屏幕孔适配，柔白环境投影 |
 | Xiaomi 17 | 手机 | 居中挖孔，支持白 / 黑两套壳色外观 |
-| Xiaomi 18 Pro | 手机 | 居中挖孔，白 / 黑模板 |
-| Xiaomi 18 Pro 背屏 | 手机背面 | 白色机身 + 909×596 横向背屏；双摄模组压在屏幕左侧，自动按背屏比例识别，不随横图旋转机身 |
+| Xiaomi 18 Pro | 手机 | 居中挖孔，白 / 黑模板；自动识别背屏比例时可套用白色背面 + 909×596 横向背屏壳（双摄压在屏幕上、不随横图旋转机身） |
 | Xiaomi 15 Ultra | 手机 | 居中挖孔，白 / 黑模板 |
 | vivo S30 Pro mini | 手机 | 居中挖孔，按真机比例对齐 |
 | Xiaomi Pad 7 Ultra | 平板横 / 竖屏 | 刘海区域平滑重绘，屏幕孔连通域蒙版与内侧抗锯齿处理 |
@@ -112,7 +111,7 @@ bash build.sh
 │   ├── AndroidManifest.xml
 │   ├── java/com/shell/padmini/
 │   │   ├── MainActivity.java          主界面、布局、保存 / 分享流程
-│   │   ├── ShellComposer.java         7 机型套壳合成核心
+│   │   ├── ShellComposer.java         6 可选机型套壳合成核心（含自动背屏识别）
 │   │   ├── GlassSpec.java             3.0 玻璃材质参数（颜色 / 模糊 / 折射 / 柔光）
 │   │   ├── GlassBackdrop.java         工作台背景底图与控件裁剪采样
 │   │   ├── AgslGlass.java             API 33+ AGSL RuntimeShader 渲染器
