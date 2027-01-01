@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-# 由用户上传的 Xiaomi 18 Pro 背面+背屏母图制作 1:1 正方形透明屏壳（背屏居中、底部齐平）：
-# 不做机身补全，取母图上部 1208x1202；合成时左右留白 180、顶部留白 366、底部 0，使 909x596 背屏中心落在 1568x1568 画布正中。
+# 由用户上传的 Xiaomi 18 Pro 背面+背屏母图制作 1:1 正方形透明屏壳（背屏+Logo 视觉区块居中、底部齐平）：
+# 不做机身补全，取母图上部 1208x1251（y=815..2065）；母图模组外框顶边 y≈827、闪光灯底边 y≈1737 的中点 y=1282 映射到 1568x1568 画布正中 784，
+# 即左右留白 180、顶部留白 317、底部 0，底部仍与图片齐平。
 from PIL import Image
 import numpy as np
 from scipy import ndimage
@@ -14,10 +15,12 @@ H0, W0, _ = orig.shape
 assert (W0, H0) == (1208, 2624), (W0, H0)
 
 Y_CROP0 = 815                 # 仅裁掉母图上方纯黑区域，保留 12px 透明顶边
-CROP_H = 1202                 # 取母图 y=815..2016；左右 180 + 顶部 366 = 底部齐平的 1568x1568 正方形，背屏中心恰在画布中心
+CROP_H = 1251                 # 取母图 y=815..2065；左右 180 + 顶部 317 = 底部齐平的 1568x1568 正方形，背屏模组+闪光灯/LEICA 视觉区块居中
+Y_BLOCK_TOP = 827             # 母图机身/背屏模组外框顶边
+Y_BLOCK_BOT = 1737            # 母图闪光灯胶囊底边（LEICA 底边约 1705）
 top = orig[Y_CROP0:Y_CROP0 + CROP_H, :, :]
 th, W0, _ = top.shape
-assert (W0, th) == (1208, 1202)
+assert (W0, th) == (1208, 1251)
 lum = top.max(axis=2)
 
 # 1) alpha：纯黑背景透明，机身保留；边缘一圈暗边做柔化避免换彩色背景后出现黑边/白边
@@ -74,7 +77,7 @@ M = 180
 SHIFT_X = -2          # 水平微调 2px，使背屏中心与画布中心误差 < 0.5px
 Wc = W0 + 2 * M
 Hc = Wc               # 1:1 正方形
-TOP = Hc - th         # 顶部留白 366，底部 0（齐平）
+TOP = Hc - th         # 顶部留白 317，底部 0（齐平）
 
 def comp(shot_path, bg):
     if shot_path is None:
@@ -104,4 +107,5 @@ Image.open(SRC).crop((152, 935, 1061, 1531)).save(orig_shot)
 comp(None, (22, 26, 34)).save(DBG + '/preview_dark.png')
 comp(None, (243, 244, 247)).save(DBG + '/preview_light.png')
 comp(orig_shot, (243, 244, 247)).save(DBG + '/preview_orig.png')
-print('debug previews saved', 'canvas', Wc, Hc, 'screen center', M + SHIFT_X + (SCR_L + SCR_R) / 2, TOP + (SCR_T + SCR_B) / 2)
+bc = TOP + ((Y_BLOCK_TOP + Y_BLOCK_BOT) / 2.0 - Y_CROP0)
+print('debug previews saved', 'canvas', Wc, Hc, 'screen center', M + SHIFT_X + (SCR_L + SCR_R) / 2, TOP + (SCR_T + SCR_B) / 2, 'visual block center', bc, '(canvas center', Hc / 2.0, ')')
