@@ -705,19 +705,21 @@ public class MainActivity extends Activity {
                 getResources().getDisplayMetrics().density, darkUi, selected);
     }
 
-    /** 机型列表等浮层专用：深灰蓝/冷灰蓝微透磨砂面板，窗后模糊 + 细霜面颗粒，外框圆角 18dp。 */
+    /** 机型列表等浮层专用：深灰蓝/冷灰蓝半透面板，不做背景模糊（清透烟熏玻璃），外框圆角 18dp。 */
     private Drawable panelGlass(boolean selected) {
         GlassDrawable g = new GlassDrawable(dp(18),
                 getResources().getDisplayMetrics().density, darkUi, selected);
         g.setPanel(true);
+        g.setPanelBlur(false);   // 整个弹窗不模糊：模糊风格反转给选中的机型行
         return g;
     }
 
-    /** 机型菜单选中项：同心圆角 12dp（18dp 外框 - 6dp 内边距），微透磨砂品牌蓝选中态。 */
+    /** 机型菜单选中项：同心圆角 12dp（18dp 外框 - 6dp 内边距），微透磨砂品牌蓝选中态（唯一带背景模糊的层级）。 */
     private Drawable menuSelectedBg() {
         GlassDrawable g = new GlassDrawable(dp(12),
                 getResources().getDisplayMetrics().density, darkUi, true);
         g.setPanel(true);
+        g.setPanelBlur(true);
         return g;
     }
 

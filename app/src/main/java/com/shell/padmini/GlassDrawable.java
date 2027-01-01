@@ -31,6 +31,7 @@ public class GlassDrawable extends Drawable {
     private boolean accent = false;
     private boolean muted = false;
     private boolean panel = false;
+    private boolean panelBlurOn = true;
     private boolean primary = false;
     private boolean pressed = false;
     private int alpha = 255;
@@ -105,6 +106,13 @@ public class GlassDrawable extends Drawable {
         if (panel == p) return;
         panel = p;
         rebuild();
+    }
+
+    /** 面板是否绘制应用层背景模糊；false 表示清透/烟熏半透玻璃（不采样模糊）。 */
+    public void setPanelBlur(boolean b) {
+        if (panelBlurOn == b) return;
+        panelBlurOn = b;
+        invalidateSelf();
     }
 
     private void rebuild() {
@@ -213,7 +221,7 @@ public class GlassDrawable extends Drawable {
 
     /** 弹窗面板：先画应用层模糊背景（裁剪到圆角），再叠半透色/霜面颗粒/描边缓存。 */
     private void drawPanel(Canvas canvas, Rect b, int w, int h, View host) {
-        Bitmap blur = ensurePanelBlur(host, w, h);
+        Bitmap blur = panelBlurOn ? ensurePanelBlur(host, w, h) : null;
         if (blur != null && !blur.isRecycled()) {
             canvas.save();
             canvas.translate(b.left, b.top);

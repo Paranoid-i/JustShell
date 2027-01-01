@@ -858,3 +858,10 @@
 - `GlassDrawable` 新增 `drawPanel/ensurePanelBlur/boxBlur`：`GlassBackdrop.cropFor(host, w, h, pad=16dp)` 取面板屏幕位置的采样底图（工作台 + `sceneSource` 预览舞台），缩到最长边 ≤120px，水平/垂直各两遍半径 `20dp*scale` 的盒式模糊，缓存并按 `GlassBackdrop.version()/loc/w/h` 失效；绘制时 `clipPath(rectPath)` 后铺在 `drawFallback` 半透底/颗粒/描边缓存下方；面板不再走 AGSL 分支。
 - `MainActivity` 移除 `applyPopupBackdropBlur` 方法、attach listener 与 `blurApplied` 逻辑；保留定位完成后 `postOnAnimation` 淡入。
 - 版号 3.1.4（build 107）→ 3.1.5（build 108）。
+
+
+## versionCode 109 / 3.1.6 — 反转弹窗模糊层级
+
+- `GlassDrawable` 增加 `panelBlur` 字段与 `setPanelBlur(boolean)`；`drawPanel` 仅在 `panelBlur` 为 true 时调用 `ensurePanelBlur` 绘制模糊底图，否则仅走 `drawFallback`（半透底色/颗粒/描边）。
+- `MainActivity.panelGlass()` 设置 `setPanelBlur(false)`（整个弹窗不模糊）；`menuSelectedBg()` 设置 `setPanelBlur(true)`（选中行叠加应用层磨砂品牌蓝）。
+- 版号 3.1.5（build 108）→ 3.1.6（build 109）。
