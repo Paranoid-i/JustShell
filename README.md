@@ -10,11 +10,11 @@
 把手机 / 平板截图一键合成为带真实机身边框与可调留白的展示图，保存到相册或直接分享给好友。
 </p>
 
-<p align="center"><code>3.0.9</code> · <code>versionCode 102</code> · Android 5.0+（API 21） · 约 4.0MB · 无广告 · 无联网权限</p>
+<p align="center"><code>3.1.0</code> · <code>versionCode 103</code> · Android 5.0+（API 21） · 约 3.8MB · 无广告 · 无联网权限</p>
 
 <p align="center">
   <a href="https://github.com/Paranoid-i/JustShell/releases/latest">
-    <img src="https://img.shields.io/badge/Download-JustShell%203.0.9-3B82F6?style=for-the-badge&logo=android&logoColor=white" alt="Download APK">
+    <img src="https://img.shields.io/badge/Download-JustShell%203.1.0-3B82F6?style=for-the-badge&logo=android&logoColor=white" alt="Download APK">
   </a>
   <a href="https://github.com/Paranoid-i/JustShell/blob/main/LICENSE">
     <img src="https://img.shields.io/badge/License-MIT-111827?style=for-the-badge" alt="License: MIT">
@@ -43,18 +43,18 @@
 
 ## 下载与安装
 
-1. 前往 [Releases](../../releases/latest) 下载最新 `JustShell.apk`（当前为 `3.0.9`，`versionCode 102`）。
+1. 前往 [Releases](../../releases/latest) 下载最新 `JustShell.apk`（当前为 `3.1.0`，`versionCode 103`）。
 2. 在 Android 设备上允许安装未知来源应用后安装。
 3. 首次打开默认进入工作台；点击右上角机型胶囊可切换设备外壳，点击「选择截图」导入图片。
 
 > 系统要求：Android 5.0（API 21）及以上。Android 13（API 33）及以上启用 AGSL 玻璃渲染；
 > 低版本、无硬件加速或 shader 不可用时自动使用软件缓存玻璃回退，功能不受影响。
 
-校验值（3.0.9 APK）：
+校验值（3.1.0 APK）：
 
 ```text
-SHA-256  eb25661c54480713ce4449116fcf4258bab029225512003f1dca928c07ce2f7a
-Size     3,955,280 bytes
+SHA-256  c866842a815c2b5277023b3ae8c211adf82ac35db15380986c89ef3e3a0eb89e
+Size     3,836,496 bytes
 ```
 
 ## 使用方法
@@ -71,7 +71,7 @@ Size     3,955,280 bytes
 | --- | --- | --- |
 | OPPO Pad mini | 平板横 / 竖屏 | 圆角与屏幕孔适配，柔白环境投影 |
 | Xiaomi 17 | 手机 | 居中挖孔，支持白 / 黑两套壳色外观 |
-| Xiaomi 18 Pro | 手机 | 居中挖孔，白 / 黑模板；自动识别背屏比例时可套用 1:1 正方形白色背面 + 909×596 横向背屏壳（底部与图片齐平，双摄压在屏幕上、不随横图旋转机身） |
+| Xiaomi 18 Pro | 手机 | 居中挖孔，白 / 黑模板；自动识别背屏比例时可套用 1:1 正方形白色背面 + 909×596 横向背屏壳（底部与图片齐平且背屏内容居中，双摄压在屏幕上、不随横图旋转机身） |
 | Xiaomi 15 Ultra | 手机 | 居中挖孔，白 / 黑模板 |
 | vivo S30 Pro mini | 手机 | 居中挖孔，按真机比例对齐 |
 | Xiaomi Pad 7 Ultra | 平板横 / 竖屏 | 刘海区域平滑重绘，屏幕孔连通域蒙版与内侧抗锯齿处理 |

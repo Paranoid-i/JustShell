@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-# 由用户上传的 Xiaomi 18 Pro 背面+背屏母图制作底部齐平的 1:1 正方形透明屏壳：
-# 不做机身补全，取母图上部 1208x1388 原样展示（合成时左右/上留 180、底部留白 0）；背屏显示区透明，双摄保留。
+# 由用户上传的 Xiaomi 18 Pro 背面+背屏母图制作 1:1 正方形透明屏壳（背屏居中、底部齐平）：
+# 不做机身补全，取母图上部 1208x1202；合成时左右留白 180、顶部留白 366、底部 0，使 909x596 背屏中心落在 1568x1568 画布正中。
 from PIL import Image
 import numpy as np
 from scipy import ndimage
@@ -14,10 +14,10 @@ H0, W0, _ = orig.shape
 assert (W0, H0) == (1208, 2624), (W0, H0)
 
 Y_CROP0 = 815                 # 仅裁掉母图上方纯黑区域，保留 12px 透明顶边
-CROP_H = 1388                 # 取母图 y=815..2202；配合左右/上留白 180、底部留白 0 得到 1568x1568 正方形
+CROP_H = 1202                 # 取母图 y=815..2016；左右 180 + 顶部 366 = 底部齐平的 1568x1568 正方形，背屏中心恰在画布中心
 top = orig[Y_CROP0:Y_CROP0 + CROP_H, :, :]
 th, W0, _ = top.shape
-assert (W0, th) == (1208, 1388)
+assert (W0, th) == (1208, 1202)
 lum = top.max(axis=2)
 
 # 1) alpha：纯黑背景透明，机身保留；边缘一圈暗边做柔化避免换彩色背景后出现黑边/白边
@@ -71,8 +71,10 @@ print('saved', OUT, Image.open(OUT).size)
 # 4) 调试预览：暗底 / 亮底 / 原屏内容
 shell = np.array(Image.open(OUT).convert('RGBA')).astype(np.float32)
 M = 180
-Hc = th + M           # 底部留白 0：机身底部与画布底边齐平
+SHIFT_X = -2          # 水平微调 2px，使背屏中心与画布中心误差 < 0.5px
 Wc = W0 + 2 * M
+Hc = Wc               # 1:1 正方形
+TOP = Hc - th         # 顶部留白 366，底部 0（齐平）
 
 def comp(shot_path, bg):
     if shot_path is None:
@@ -89,10 +91,11 @@ def comp(shot_path, bg):
     qx = np.maximum(np.abs(xx2 - sw / 2 + 0.5) - (sw / 2 - rad), 0)
     qy = np.maximum(np.abs(yy2 - sh / 2 + 0.5) - (sh / 2 - rad), 0)
     msk = np.clip(rad - np.sqrt(qx * qx + qy * qy) + 0.5, 0, 1)
-    area = canvas[M + SCR_T:M + SCR_B, M + SCR_L:M + SCR_R]
+    x0 = M + SHIFT_X
+    area = canvas[TOP + SCR_T:TOP + SCR_B, x0 + SCR_L:x0 + SCR_R]
     area[:] = area * (1 - msk[:, :, None]) + shot * msk[:, :, None]
     a = shell[:, :, 3:4] / 255.0
-    reg = canvas[M:M + th, M:M + W0]
+    reg = canvas[TOP:TOP + th, x0:x0 + W0]
     reg[:] = reg * (1 - a) + shell[:, :, :3] * a
     return Image.fromarray(np.clip(canvas, 0, 255).astype(np.uint8))
 
@@ -101,4 +104,4 @@ Image.open(SRC).crop((152, 935, 1061, 1531)).save(orig_shot)
 comp(None, (22, 26, 34)).save(DBG + '/preview_dark.png')
 comp(None, (243, 244, 247)).save(DBG + '/preview_light.png')
 comp(orig_shot, (243, 244, 247)).save(DBG + '/preview_orig.png')
-print('debug previews saved', 'canvas', Wc, Hc)
+print('debug previews saved', 'canvas', Wc, Hc, 'screen center', M + SHIFT_X + (SCR_L + SCR_R) / 2, TOP + (SCR_T + SCR_B) / 2)

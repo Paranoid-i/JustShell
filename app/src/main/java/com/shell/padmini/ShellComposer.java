@@ -78,11 +78,12 @@ public class ShellComposer {
     // 原 {52,46,1370,2910} 为 1319×2865（0.46038），上下各多裁约 1.9 壳像素（约 1.6px 截图）
     private static final int[] MI18P_RECT = {53, 47, 1368, 2908};
     private static final int MI18P_MARGIN = 209;
-    // Xiaomi 18 Pro 背屏透明壳（用户上传白色背面+背屏母图原样重制，1:1 正方形画幅、底部齐平、不做底部补全）：1208x1388，
+    // Xiaomi 18 Pro 背屏透明壳（用户上传白色背面+背屏母图原样重制，1:1 正方形画幅、背屏居中、底部齐平、不补全）：1208x1202，
     // 背屏显示孔 909x596，两颗摄像头压在屏幕左侧（壳层保留为不透明模组，合成时屏幕蒙版整块铺满再叠壳）
     private static final int[] MI18P_BACK_RECT = {152, 120, 1060, 715};
     private static final float[] MI18P_BACK_SCR = {152.0f, 120.0f, 1061.0f, 716.0f, 86.0f};
-    // 左右/上留白 180，底部留白 0：1208+360 = 1388+180 = 1568，输出仍为 1:1 正方形且机身底部与图片底边齐平
+    // 左右留白 180；顶部留白由 W - SH 推导（1x 时 1568 - 1202 = 366），底部 0：
+    // 输出 1568×1568 正方形，底部齐平，且 909×596 背屏中心落在图片正中（横向另偏移 -2px 校正素材中线）
     private static final int MI18P_BACK_MARGIN = 180;
     // Xiaomi 15 Ultra 新 1544x3301 透明底模板重制（黑/白留白共用同一张透明壳），屏幕显示区，留白 234
     // 透明孔 bbox 1438×3197（0.44980≈真机 1440×3200 的 0.45），cover 纵向零裁剪、仅横向裁约 0.3px
@@ -559,10 +560,20 @@ public class ShellComposer {
         int maskW = sw + pad * 2, maskH = sh + pad * 2;
 
         // 透明底设备画布：机身四周保留与导出图相同的透明留白，便于预览留出呼吸感；
-        // 18 Pro 背屏底部留白为 0，机身底部与图片底边齐平（同时保持 1568×1568 正方形）
-        int bottomMargin = isBack ? 0 : margin;
+        // 18 Pro 背屏底部留白为 0，顶部留白由 W - SH 推导，保证 1:1 正方形、底部齐平且背屏中心居中
         int W = SW + margin * 2;
-        int H = SH + margin + bottomMargin;
+        int topMargin;
+        int H;
+        int shellDx;
+        if (isBack) {
+            topMargin = W - SH;
+            H = W;
+            shellDx = -Math.round(2f * (SW / 1208f));
+        } else {
+            topMargin = margin;
+            H = SH + margin * 2;
+            shellDx = 0;
+        }
         Bitmap out = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(out);
 
@@ -710,10 +721,10 @@ public class ShellComposer {
         Paint clip = new Paint(Paint.ANTI_ALIAS_FLAG);
         clip.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
         sc.drawBitmap(mask, 0, 0, clip);
-        c.drawBitmap(screen, margin + left - pad, margin + top - pad, filter);
+        c.drawBitmap(screen, margin + shellDx + left - pad, topMargin + top - pad, filter);
 
         // 上层：透明屏壳（屏幕透明区露出底层图片；机身外保持透明 alpha=0）
-        c.drawBitmap(shell, margin, margin, filter);
+        c.drawBitmap(shell, margin + shellDx, topMargin, filter);
         if (model == MODEL_PAD7U) {
             drawPad7UNotchOverlay(c, shell, ctx, land, margin);
         }
@@ -866,11 +877,14 @@ public class ShellComposer {
         if (shell == null) return null;
         int sw = shell.getWidth(), sh = shell.getHeight();
         int m = Math.max(1, Math.round(margin * (float) sw / ow));
-        int bottomM = (model == MODEL_MI18P_BACK) ? 0 : m;
-        Bitmap out = Bitmap.createBitmap(sw + m * 2, sh + m + bottomM, Bitmap.Config.ARGB_8888);
+        int outW = sw + m * 2;
+        int outH = (model == MODEL_MI18P_BACK) ? outW : sh + m * 2;
+        int topM = (model == MODEL_MI18P_BACK) ? (outH - sh) : m;
+        int dx = (model == MODEL_MI18P_BACK) ? -Math.round(2f * sw / ow) : 0;
+        Bitmap out = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(out);
         c.drawColor(bgColor);
-        c.drawBitmap(shell, m, m, new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG));
+        c.drawBitmap(shell, m + dx, topM, new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG));
         shell.recycle();
         return out;
     }
