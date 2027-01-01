@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-# 由用户上传的 Xiaomi 18 Pro 背面+背屏母图制作透明屏壳：
-# 不做机身补全，手机按母图可见范围原样展示；背屏显示区透明，双摄模组保留在壳层。
+# 由用户上传的 Xiaomi 18 Pro 背面+背屏母图制作 1:1 正方形透明屏壳：
+# 不做机身补全，取母图上部 1208x1208 原样展示；背屏显示区透明，双摄模组保留在壳层。
 from PIL import Image
 import numpy as np
 from scipy import ndimage
@@ -13,10 +13,11 @@ orig = np.array(Image.open(SRC).convert('RGB')).astype(np.float32)
 H0, W0, _ = orig.shape
 assert (W0, H0) == (1208, 2624), (W0, H0)
 
-Y_CROP0 = 815                 # 仅裁掉母图上方纯黑区域，保留 12px 透明顶边；底部不再补全
-TOP_MARGIN = 12
-top = orig[Y_CROP0:, :, :]    # 1809 行（母图 y=815..2623）
+Y_CROP0 = 815                 # 仅裁掉母图上方纯黑区域，保留 12px 透明顶边
+CROP_H = 1208                 # 1:1 正方形输出：取母图 y=815..2022，共 1208 行
+top = orig[Y_CROP0:Y_CROP0 + CROP_H, :, :]
 th, W0, _ = top.shape
+assert (W0, th) == (1208, 1208)
 lum = top.max(axis=2)
 
 # 1) alpha：纯黑背景透明，机身保留；边缘一圈暗边做柔化避免换彩色背景后出现黑边/白边

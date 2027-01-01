@@ -78,7 +78,7 @@ public class ShellComposer {
     // 原 {52,46,1370,2910} 为 1319×2865（0.46038），上下各多裁约 1.9 壳像素（约 1.6px 截图）
     private static final int[] MI18P_RECT = {53, 47, 1368, 2908};
     private static final int MI18P_MARGIN = 209;
-    // Xiaomi 18 Pro 背屏透明壳（用户上传白色背面+背屏母图原样重制，不做底部补全）：1208x1809，
+    // Xiaomi 18 Pro 背屏透明壳（用户上传白色背面+背屏母图原样重制，1:1 正方形画幅、不做底部补全）：1208x1208，
     // 背屏显示孔 909x596，两颗摄像头压在屏幕左侧（壳层保留为不透明模组，合成时屏幕蒙版整块铺满再叠壳）
     private static final int[] MI18P_BACK_RECT = {152, 120, 1060, 715};
     private static final float[] MI18P_BACK_SCR = {152.0f, 120.0f, 1061.0f, 716.0f, 86.0f};
