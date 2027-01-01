@@ -78,10 +78,11 @@ public class ShellComposer {
     // 原 {52,46,1370,2910} 为 1319×2865（0.46038），上下各多裁约 1.9 壳像素（约 1.6px 截图）
     private static final int[] MI18P_RECT = {53, 47, 1368, 2908};
     private static final int MI18P_MARGIN = 209;
-    // Xiaomi 18 Pro 背屏透明壳（用户上传白色背面+背屏母图原样重制，1:1 正方形画幅、不做底部补全）：1208x1208，
+    // Xiaomi 18 Pro 背屏透明壳（用户上传白色背面+背屏母图原样重制，1:1 正方形画幅、底部齐平、不做底部补全）：1208x1388，
     // 背屏显示孔 909x596，两颗摄像头压在屏幕左侧（壳层保留为不透明模组，合成时屏幕蒙版整块铺满再叠壳）
     private static final int[] MI18P_BACK_RECT = {152, 120, 1060, 715};
     private static final float[] MI18P_BACK_SCR = {152.0f, 120.0f, 1061.0f, 716.0f, 86.0f};
+    // 左右/上留白 180，底部留白 0：1208+360 = 1388+180 = 1568，输出仍为 1:1 正方形且机身底部与图片底边齐平
     private static final int MI18P_BACK_MARGIN = 180;
     // Xiaomi 15 Ultra 新 1544x3301 透明底模板重制（黑/白留白共用同一张透明壳），屏幕显示区，留白 234
     // 透明孔 bbox 1438×3197（0.44980≈真机 1440×3200 的 0.45），cover 纵向零裁剪、仅横向裁约 0.3px
@@ -557,9 +558,11 @@ public class ShellComposer {
         int pad = (model == MODEL_PAD7U) ? Math.max(8, (int) Math.ceil(renderScale * 4f)) : 0;
         int maskW = sw + pad * 2, maskH = sh + pad * 2;
 
-        // 透明底设备画布：机身四周保留与导出图相同的透明留白，便于预览留出呼吸感
+        // 透明底设备画布：机身四周保留与导出图相同的透明留白，便于预览留出呼吸感；
+        // 18 Pro 背屏底部留白为 0，机身底部与图片底边齐平（同时保持 1568×1568 正方形）
+        int bottomMargin = isBack ? 0 : margin;
         int W = SW + margin * 2;
-        int H = SH + margin * 2;
+        int H = SH + margin + bottomMargin;
         Bitmap out = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(out);
 
@@ -863,7 +866,8 @@ public class ShellComposer {
         if (shell == null) return null;
         int sw = shell.getWidth(), sh = shell.getHeight();
         int m = Math.max(1, Math.round(margin * (float) sw / ow));
-        Bitmap out = Bitmap.createBitmap(sw + m * 2, sh + m * 2, Bitmap.Config.ARGB_8888);
+        int bottomM = (model == MODEL_MI18P_BACK) ? 0 : m;
+        Bitmap out = Bitmap.createBitmap(sw + m * 2, sh + m + bottomM, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(out);
         c.drawColor(bgColor);
         c.drawBitmap(shell, m, m, new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG));

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-# 由用户上传的 Xiaomi 18 Pro 背面+背屏母图制作 1:1 正方形透明屏壳：
-# 不做机身补全，取母图上部 1208x1208 原样展示；背屏显示区透明，双摄模组保留在壳层。
+# 由用户上传的 Xiaomi 18 Pro 背面+背屏母图制作底部齐平的 1:1 正方形透明屏壳：
+# 不做机身补全，取母图上部 1208x1388 原样展示（合成时左右/上留 180、底部留白 0）；背屏显示区透明，双摄保留。
 from PIL import Image
 import numpy as np
 from scipy import ndimage
@@ -14,10 +14,10 @@ H0, W0, _ = orig.shape
 assert (W0, H0) == (1208, 2624), (W0, H0)
 
 Y_CROP0 = 815                 # 仅裁掉母图上方纯黑区域，保留 12px 透明顶边
-CROP_H = 1208                 # 1:1 正方形输出：取母图 y=815..2022，共 1208 行
+CROP_H = 1388                 # 取母图 y=815..2202；配合左右/上留白 180、底部留白 0 得到 1568x1568 正方形
 top = orig[Y_CROP0:Y_CROP0 + CROP_H, :, :]
 th, W0, _ = top.shape
-assert (W0, th) == (1208, 1208)
+assert (W0, th) == (1208, 1388)
 lum = top.max(axis=2)
 
 # 1) alpha：纯黑背景透明，机身保留；边缘一圈暗边做柔化避免换彩色背景后出现黑边/白边
@@ -71,7 +71,7 @@ print('saved', OUT, Image.open(OUT).size)
 # 4) 调试预览：暗底 / 亮底 / 原屏内容
 shell = np.array(Image.open(OUT).convert('RGBA')).astype(np.float32)
 M = 180
-Hc = th + 2 * M
+Hc = th + M           # 底部留白 0：机身底部与画布底边齐平
 Wc = W0 + 2 * M
 
 def comp(shot_path, bg):
