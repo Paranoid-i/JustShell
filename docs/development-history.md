@@ -865,3 +865,10 @@
 - `GlassDrawable` 增加 `panelBlur` 字段与 `setPanelBlur(boolean)`；`drawPanel` 仅在 `panelBlur` 为 true 时调用 `ensurePanelBlur` 绘制模糊底图，否则仅走 `drawFallback`（半透底色/颗粒/描边）。
 - `MainActivity.panelGlass()` 设置 `setPanelBlur(false)`（整个弹窗不模糊）；`menuSelectedBg()` 设置 `setPanelBlur(true)`（选中行叠加应用层磨砂品牌蓝）。
 - 版号 3.1.5（build 108）→ 3.1.6（build 109）。
+
+
+## versionCode 110 / 3.1.7 — 弹窗磨砂恢复 + 全屏背景模糊
+
+- `MainActivity.panelGlass()` 恢复 `setPanelBlur(true)`；选中行 `menuSelectedBg()` 保持 `setPanelBlur(true)`。
+- 新增 `captureGlobalBlur()`：在弹窗创建前对 `host` 以 1/8 缩略尺寸软件绘制（`host.draw(Canvas)`，玻璃 Drawable 在软件画布自动回退缓存），取出像素后用 `GlassDrawable.boxBlur`（改为包内可见 static）做两轮水平+垂直模糊（半径 `18dp/8`），生成全屏模糊位图；在 `overlay` 最底层加入 `ImageView(FIT_XY)` 铺满，其上叠 `scrim` 与卡片。
+- 版号 3.1.6（build 109）→ 3.1.7（build 110）。

@@ -271,7 +271,7 @@ public class GlassDrawable extends Drawable {
     }
 
     /** 一维滑动窗口盒式模糊（水平/垂直），ARGB 四通道同时处理。 */
-    private static void boxBlur(int[] px, int w, int h, int r, boolean horizontal) {
+    static void boxBlur(int[] px, int w, int h, int r, boolean horizontal) {
         int len = horizontal ? w : h;
         int lines = horizontal ? h : w;
         int[] line = new int[len];

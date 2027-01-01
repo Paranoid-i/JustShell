@@ -705,12 +705,12 @@ public class MainActivity extends Activity {
                 getResources().getDisplayMetrics().density, darkUi, selected);
     }
 
-    /** 机型列表等浮层专用：深灰蓝/冷灰蓝半透面板，不做背景模糊（清透烟熏玻璃），外框圆角 18dp。 */
+    /** 机型列表等浮层专用：深灰蓝/冷灰蓝微透磨砂面板（应用层背景模糊 + 细霜面颗粒），外框圆角 18dp。 */
     private Drawable panelGlass(boolean selected) {
         GlassDrawable g = new GlassDrawable(dp(18),
                 getResources().getDisplayMetrics().density, darkUi, selected);
         g.setPanel(true);
-        g.setPanelBlur(false);   // 整个弹窗不模糊：模糊风格反转给选中的机型行
+        g.setPanelBlur(true);
         return g;
     }
 
@@ -1184,6 +1184,33 @@ public class MainActivity extends Activity {
         modelBtn.setCompoundDrawablePadding(dp(4));
     }
 
+    /** 抓取当前工作台整页画面（1/8 缩略软件绘制）并做两轮盒式模糊，用于弹窗的全屏背景模糊。 */
+    private Bitmap captureGlobalBlur() {
+        if (host == null || host.getWidth() <= 0 || host.getHeight() <= 0) return null;
+        try {
+            int sw = Math.max(2, Math.round(host.getWidth() / 8f));
+            int sh = Math.max(2, Math.round(host.getHeight() / 8f));
+            Bitmap small = Bitmap.createBitmap(sw, sh, Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(small);
+            c.scale(sw / (float) host.getWidth(), sh / (float) host.getHeight());
+            host.draw(c);
+            int[] px = new int[sw * sh];
+            small.getPixels(px, 0, sw, 0, 0, sw, sh);
+            small.recycle();
+            int radius = Math.max(3,
+                    Math.round(18f * getResources().getDisplayMetrics().density / 8f));
+            for (int pass = 0; pass < 2; pass++) {
+                GlassDrawable.boxBlur(px, sw, sh, radius, true);
+                GlassDrawable.boxBlur(px, sw, sh, radius, false);
+            }
+            Bitmap out = Bitmap.createBitmap(sw, sh, Bitmap.Config.ARGB_8888);
+            out.setPixels(px, 0, sw, 0, 0, sw, sh);
+            return out;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
     /**
      * 弹出机型列表：18dp 圆角微透磨砂浮层卡片 + 12dp 同心圆角选中块，当前机型右侧品牌蓝 ✓。
      * 行高统一 42dp，菜单展开时右上角箭头翻转 180° 向上，收起时复位。
@@ -1259,6 +1286,17 @@ public class MainActivity extends Activity {
         // 导致点空白区域收不起弹窗；现在所有外部点击都由同一窗口内的遮罩接管，不再依赖系统 ACTION_OUTSIDE。
         FrameLayout overlay = new FrameLayout(this);
         overlay.setBackgroundColor(Color.TRANSPARENT);
+        // 全局背景模糊：弹窗展开时把当前整页画面缩略快照做软件盒式模糊铺满全屏，
+        // 首帧即模糊、不依赖 ROM 窗口 blur-behind（HyperOS 有淡入延迟），卡片与选中行再叠应用层磨砂。
+        Bitmap globalBlurBmp = captureGlobalBlur();
+        if (globalBlurBmp != null) {
+            ImageView globalBlurView = new ImageView(this);
+            globalBlurView.setScaleType(ImageView.ScaleType.FIT_XY);
+            globalBlurView.setImageBitmap(globalBlurBmp);
+            globalBlurView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            overlay.addView(globalBlurView, new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        }
         box.setClickable(true);   // 吃掉卡片内边距区域的点击，避免落到下方遮罩误关闭
 
         View scrim = new View(this);
