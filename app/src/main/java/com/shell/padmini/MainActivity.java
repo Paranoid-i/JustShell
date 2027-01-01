@@ -104,7 +104,7 @@ public class MainActivity extends Activity {
     private PopupWindow modelPopup;
     private boolean modelMenuOpen = false;
     private FrameLayout host;
-    private PopupWindow modelScrimPopup;
+    private View menuScrim;
     private QuickDot quickDot;
     private boolean quickWeChat = false;   // 微信快速分享默认关闭，用户手动开启后持久保留
     private final Handler quickToastHandler = new Handler(Looper.getMainLooper());
@@ -1255,12 +1255,33 @@ public class MainActivity extends Activity {
 
         int w = dp(190);
         PopupWindow pw = new PopupWindow(box, w, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, false);
-        // 不使用可聚焦弹窗自己吞掉外部触摸：改为非焦点弹窗 + Activity 内透明遮罩统一接管外部点击，
-        // 这样点顶栏机型胶囊关闭菜单时能明确识别并补发与展开一致的震动反馈，返回键也由 Activity 收起。
-        pw.setOutsideTouchable(false);
+        // 小米 HyperOS/MIUI 会把弹窗外触摸当作 ACTION_OUTSIDE 交给弹窗窗口自己处理并消费，
+        // 之前 outsideTouchable=false 时该事件被直接吞掉，下层 Activity 遮罩收不到点击 → 点空白无法收起。
+        // 这里打开 outsideTouchable(true)（配合非空透明背景），让弹窗收到系统 ACTION_OUTSIDE 时自行 dismiss；
+        // TouchInterceptor 先截到 ACTION_OUTSIDE，用原始坐标判断是否点在机型胶囊上，补发与展开一致的震动。
+        // 同时保留 Activity 内透明遮罩，兼容外部触摸透传给下层窗口的机型；弹窗尺寸/位置/背景/模糊均不变。
+        pw.setOutsideTouchable(true);
         pw.setFocusable(false);
         pw.setTouchable(true);
         pw.setBackgroundDrawable(new ColorDrawable(0x00000000));
+        pw.setTouchInterceptor(new View.OnTouchListener() {
+            @Override
+            public boolean onTouch(View v, MotionEvent event) {
+                if (event.getAction() == MotionEvent.ACTION_OUTSIDE) {
+                    if (modelBtn != null) {
+                        int[] loc = new int[2];
+                        modelBtn.getLocationOnScreen(loc);
+                        float x = event.getRawX(), y = event.getRawY();
+                        boolean onModelBtn = x >= loc[0] && x <= loc[0] + modelBtn.getWidth()
+                                && y >= loc[1] && y <= loc[1] + modelBtn.getHeight();
+                        if (onModelBtn) haptic(modelBtn);
+                    }
+                    pw.dismiss();
+                    return true;
+                }
+                return false;
+            }
+        });
         pw.setElevation(dp(16));
         holder[0] = pw;
         modelPopup = pw;
@@ -1302,14 +1323,9 @@ public class MainActivity extends Activity {
         } catch (Throwable ignored) {}
     }
 
-    /**
-     * 机型菜单展开时的全屏透明触摸层（独立全屏透明 PopupWindow，位于卡片弹窗窗口之下）：
-     * 卡片本身仍保持 3.1.1 的小窗尺寸/位置/窗后模糊，显示效果完全不变。
-     * 点击空白与机型胶囊都由这层全屏窗口自己接管（不再依赖系统把弹窗外触摸透传给下层 Activity），
-     * 因此小米 HyperOS/MIUI 吞掉弹窗外触摸时也能稳定收起。
-     */
+    /** 机型菜单展开时的全屏透明触摸层：点机型胶囊关闭菜单时补震动，点其他外部区域只收起。 */
     private void showMenuScrim() {
-        if (host == null || modelScrimPopup != null) return;
+        if (host == null || menuScrim != null) return;
         View scrim = new View(this);
         scrim.setClickable(true);
         scrim.setFocusable(false);
@@ -1325,23 +1341,14 @@ public class MainActivity extends Activity {
                                 && y >= loc[1] && y <= loc[1] + modelBtn.getHeight();
                         if (onModelBtn) haptic(modelBtn);
                     }
-                    PopupWindow p = modelPopup;
-                    if (p != null && p.isShowing()) p.dismiss();
-                    else hideMenuScrim();
+                    if (modelPopup != null) modelPopup.dismiss();
                 }
                 return true;
             }
         });
-        PopupWindow sp = new PopupWindow(scrim,
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT, false);
-        sp.setOutsideTouchable(false);
-        sp.setFocusable(false);
-        sp.setTouchable(true);
-        sp.setBackgroundDrawable(new ColorDrawable(0x00000000));
-        sp.setElevation(0);
-        modelScrimPopup = sp;
-        sp.showAtLocation(host, Gravity.TOP | Gravity.START, 0, 0);
+        menuScrim = scrim;
+        host.addView(scrim, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
     }
 
     /** 配置变化时强制收起机型菜单：同时复位弹窗引用、遮罩与下拉箭头，避免残留半展开状态。 */
@@ -1357,21 +1364,16 @@ public class MainActivity extends Activity {
     }
 
     private void hideMenuScrim() {
-        PopupWindow sp = modelScrimPopup;
-        modelScrimPopup = null;
-        if (sp != null && sp.isShowing()) {
-            sp.dismiss();
+        if (menuScrim != null && host != null) {
+            host.removeView(menuScrim);
         }
+        menuScrim = null;
     }
 
     @Override
     public void onBackPressed() {
         if (modelPopup != null && modelPopup.isShowing()) {
             modelPopup.dismiss();
-            return;
-        }
-        if (modelScrimPopup != null) {
-            hideMenuScrim();
             return;
         }
         super.onBackPressed();

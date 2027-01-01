@@ -836,3 +836,10 @@
   - `showMenuScrim()` 创建无背景/无模糊/无 dim 的全屏透明 `PopupWindow`（内容 View 带 `ACTION_DOWN` 监听：命中 modelBtn 震动后关闭，否则只关闭），`showAtLocation(host, Gravity.TOP|Gravity.START, 0, 0)`，在 `pw.showAsDropDown(...)` 之前显示。
   - `hideMenuScrim()` 关闭并置空 `modelScrimPopup`；`onBackPressed` 增加遮罩兜底关闭；卡片的 `applyPopupBackdropBlur`/`panelGlass`/尺寸/位置完全沿用 3.1.1。
 - 版号 3.1.1（104）→ 3.1.8（111），跳过 GitHub 已占用的 3.1.2~3.1.7 标签。
+
+
+## versionCode 112 / 3.1.9 — outsideTouchable + TouchInterceptor 自收起
+
+- 3.1.8 的双 PopupWindow（卡片 + 下层全屏遮罩）在小米上仍失败：外部点击由顶层卡片窗口以 ACTION_OUTSIDE 消费，下层遮罩收不到。
+- 恢复 v3.1.1 的 `MainActivity.java` 后修改 `showModelList()`：`pw.setOutsideTouchable(true)`（保留透明 ColorDrawable 背景）、`pw.setTouchInterceptor(...)` 拦截 `ACTION_OUTSIDE`，用 `event.getRawX()/getRawY()` 判断是否命中 `modelBtn` 以补 `haptic(modelBtn)`，随后 `pw.dismiss()` 并返回 true；其余（Activity `menuScrim` 兜底、尺寸/位置/`panelGlass`、`applyPopupBackdropBlur`）保持 3.1.1。
+- 版号 3.1.8（111）→ 3.1.9（112）。
