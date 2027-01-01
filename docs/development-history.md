@@ -842,3 +842,11 @@
 - 原因：`showAtLocation` 后弹窗窗口先绘制一帧，随后 `applyPopupBackdropBlur` 才 `updateViewLayout` 写入 `FLAG_BLUR_BEHIND`，出现先清晰后模糊的延迟。
 - 修复：`box` 初始 `INVISIBLE` + `alpha=0`；在 `overlay` 的 `onViewAttachedToWindow` 回调里立即调用 `applyPopupBackdropBlur(pw)`（返回 boolean 标记是否成功）；`overlay.post` 中若 `!overlay.isLaidOut()` 则继续 post 等待首次布局，随后校正卡片边距、必要时补写模糊，再 `postOnAnimation` 下一帧显示卡片并 110ms 淡入。
 - `applyPopupBackdropBlur` 改为返回 boolean；其余逻辑不变。版号 3.1.2（build 105）→ 3.1.3（build 106）。
+
+
+## versionCode 107 / 3.1.4 — 弹窗面板改应用层 AGSL 磨砂
+
+- 小米 HyperOS 对窗口 `FLAG_BLUR_BEHIND` 有淡入/整窗合成延迟，提前写参数仍有感知延迟。
+- `GlassDrawable.draw` 去掉 `if (panel) { drawFallback; return; }` 短路：面板与其他玻璃控件一样走 AGSL 分支（`GlassSpec.create(..., panel=true)`，blurDp=20，从 `GlassBackdrop.cropFor(box,...)` 采样工作台底图 + 预览舞台，应用层逐像素模糊/折射）；API<33 或 AGSL 失败仍回退 `drawFallback`。
+- `applyPopupBackdropBlur` 改为仅 API 31~32 生效（`SDK_INT < 31 || SDK_INT >= 33` 直接返回 false），API 33+ 不再叠系统整窗模糊。
+- 版号 3.1.3（build 106）→ 3.1.4（build 107）。

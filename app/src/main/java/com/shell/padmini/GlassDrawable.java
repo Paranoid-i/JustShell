@@ -141,12 +141,9 @@ public class GlassDrawable extends Drawable {
         Rect b = getBounds();
         if (b.isEmpty()) return;
         int w = b.width(), h = b.height();
-        // 弹窗/浮层使用窗口级 blur-behind + 半透明底：不走 AGSL 静态底图合成，
-        // 否则独立窗口里看不到真实窗后内容，会变成一块不透的平板色。
-        if (panel) {
-            drawFallback(canvas);
-            return;
-        }
+        // 弹窗/浮层面板同样走 AGSL 应用层磨砂：直接从工作台采样底图逐像素模糊/折射，
+        // 不依赖系统窗口 blur-behind（HyperOS/MIUI 等 ROM 的窗口模糊有淡入延迟且整窗模糊）。
+        // API<33、软件画布或 AGSL 不可用时仍退回半透明磨砂缓存。
         View host = explicitHost;
         if (host == null && getCallback() instanceof View) host = (View) getCallback();
 

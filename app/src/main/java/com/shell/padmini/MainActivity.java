@@ -1365,7 +1365,9 @@ public class MainActivity extends Activity {
      * 低版本或 ROM 不支持时静默跳过，由面板自身半透明底 + 霜面颗粒兜底。
      */
     private boolean applyPopupBackdropBlur(PopupWindow pw) {
-        if (Build.VERSION.SDK_INT < 31) return false;
+        // API 33+ 面板玻璃走应用层 AGSL 实时磨砂（首帧即模糊、不依赖 ROM），不再叠系统窗后模糊，
+        // 否则小米 HyperOS 等 ROM 的窗口模糊淡入仍会造成可见延迟；仅在 31~32 作为兜底。
+        if (Build.VERSION.SDK_INT < 31 || Build.VERSION.SDK_INT >= 33) return false;
         try {
             View decor = pw.getContentView().getRootView();
             if (!(decor.getLayoutParams() instanceof WindowManager.LayoutParams)) return false;
