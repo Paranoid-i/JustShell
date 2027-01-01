@@ -1306,6 +1306,21 @@ public class MainActivity extends Activity {
                 if (modelChevron != null) modelChevron.setExpanded(false, true);
             }
         });
+        // 先把卡片藏起来：窗后模糊参数写入窗口后还需一次窗口重排/合成才生效，
+        // 若直接显示会先出现一帧未模糊的清晰背景再变糊，即肉眼可见的「模糊延迟」。
+        // 流程改为：窗口上屏 → 写入模糊 + 校正卡片位置 → 下一帧再淡入卡片，模糊与卡片同时出现。
+        box.setVisibility(View.INVISIBLE);
+        box.setAlpha(0f);
+        final boolean[] blurApplied = new boolean[1];
+        overlay.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View v) {
+                // 窗口已加入 WindowManager、首帧尚未绘制：尽可能在首帧前就写入模糊参数
+                if (applyPopupBackdropBlur(pw)) blurApplied[0] = true;
+            }
+            @Override
+            public void onViewDetachedFromWindow(View v) {}
+        });
         pw.showAtLocation(host, Gravity.TOP | Gravity.START, 0, 0);
         // 弹窗真正上屏后再按屏幕坐标反算卡片位置：右侧对齐机型按钮所在标题栏右边（留 14dp），
         // 顶部落在标题栏下沿之下 8dp；用 overlay 实际屏幕原点校正，兼容状态栏/异形屏/不同 ROM 的窗口起点差异。
@@ -1313,6 +1328,10 @@ public class MainActivity extends Activity {
             @Override
             public void run() {
                 if (!pw.isShowing() || header == null) return;
+                if (!overlay.isLaidOut() || overlay.getWidth() == 0) {
+                    overlay.post(this);   // 等窗口完成首次布局拿到真实屏幕原点再定位
+                    return;
+                }
                 int[] rootLoc = new int[2];
                 overlay.getLocationOnScreen(rootLoc);
                 int[] hLoc = new int[2];
@@ -1324,9 +1343,19 @@ public class MainActivity extends Activity {
                 cardLp.leftMargin = left - rootLoc[0];
                 cardLp.topMargin = top - rootLoc[1];
                 box.setLayoutParams(cardLp);
+                if (!blurApplied[0]) blurApplied[0] = applyPopupBackdropBlur(pw);
+                // 再等一帧让窗口模糊提交，然后淡入卡片
+                overlay.postOnAnimation(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (!pw.isShowing() || box.getVisibility() == View.VISIBLE) return;
+                        box.setVisibility(View.VISIBLE);
+                        box.setAlpha(0f);
+                        box.animate().alpha(1f).setDuration(110).start();
+                    }
+                });
             }
         });
-        applyPopupBackdropBlur(pw);
         modelMenuOpen = true;
         if (modelChevron != null) modelChevron.setExpanded(true, true);
     }
@@ -1335,17 +1364,21 @@ public class MainActivity extends Activity {
      * API 31+ 给机型弹窗窗口打开 30dp 窗后模糊，让半透明面板呈现真实「微透磨砂」；
      * 低版本或 ROM 不支持时静默跳过，由面板自身半透明底 + 霜面颗粒兜底。
      */
-    private void applyPopupBackdropBlur(PopupWindow pw) {
-        if (Build.VERSION.SDK_INT < 31) return;
+    private boolean applyPopupBackdropBlur(PopupWindow pw) {
+        if (Build.VERSION.SDK_INT < 31) return false;
         try {
             View decor = pw.getContentView().getRootView();
-            if (!(decor.getLayoutParams() instanceof WindowManager.LayoutParams)) return;
+            if (!(decor.getLayoutParams() instanceof WindowManager.LayoutParams)) return false;
             WindowManager.LayoutParams lp = (WindowManager.LayoutParams) decor.getLayoutParams();
             lp.flags |= WindowManager.LayoutParams.FLAG_BLUR_BEHIND;
             lp.setBlurBehindRadius(dp(30));
             WindowManager wm = (WindowManager) getSystemService(WINDOW_SERVICE);
-            if (wm != null) wm.updateViewLayout(decor, lp);
-        } catch (Throwable ignored) {}
+            if (wm == null) return false;
+            wm.updateViewLayout(decor, lp);
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     /** 配置变化时强制收起机型菜单：同时复位弹窗引用、遮罩与下拉箭头，避免残留半展开状态。 */

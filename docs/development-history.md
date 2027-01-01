@@ -835,3 +835,10 @@
 - 新实现：`FrameLayout overlay` 作为 PopupWindow 内容，窗口 MATCH_PARENT 全屏透明（`showAtLocation(host, Gravity.TOP|START, 0, 0)`）；`scrim` 铺满 overlay 接管所有外部 DOWN（命中 modelBtn 补震动、然后 dismiss）；玻璃卡片 `box` 以边距方式叠在 overlay 内，`overlay.post` 用 `getLocationOnScreen` 的 overlay 原点与 header 位置反算卡片 left/top，兼容状态栏与异形屏；`box.setClickable(true)` 避免卡片内边距点击落到遮罩。
 - 删除 `menuScrim` 字段与 `showMenuScrim/hideMenuScrim`；`dismissModelMenu`、`onBackPressed`、`applyPopupBackdropBlur` 不变。
 - 版号 3.1.1（build 104）→ 3.1.2（build 105）。
+
+
+## versionCode 106 / 3.1.3 — 弹窗背景模糊延迟修复
+
+- 原因：`showAtLocation` 后弹窗窗口先绘制一帧，随后 `applyPopupBackdropBlur` 才 `updateViewLayout` 写入 `FLAG_BLUR_BEHIND`，出现先清晰后模糊的延迟。
+- 修复：`box` 初始 `INVISIBLE` + `alpha=0`；在 `overlay` 的 `onViewAttachedToWindow` 回调里立即调用 `applyPopupBackdropBlur(pw)`（返回 boolean 标记是否成功）；`overlay.post` 中若 `!overlay.isLaidOut()` 则继续 post 等待首次布局，随后校正卡片边距、必要时补写模糊，再 `postOnAnimation` 下一帧显示卡片并 110ms 淡入。
+- `applyPopupBackdropBlur` 改为返回 boolean；其余逻辑不变。版号 3.1.2（build 105）→ 3.1.3（build 106）。
