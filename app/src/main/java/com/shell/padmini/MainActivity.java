@@ -1311,16 +1311,6 @@ public class MainActivity extends Activity {
         // 流程改为：窗口上屏 → 写入模糊 + 校正卡片位置 → 下一帧再淡入卡片，模糊与卡片同时出现。
         box.setVisibility(View.INVISIBLE);
         box.setAlpha(0f);
-        final boolean[] blurApplied = new boolean[1];
-        overlay.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
-            @Override
-            public void onViewAttachedToWindow(View v) {
-                // 窗口已加入 WindowManager、首帧尚未绘制：尽可能在首帧前就写入模糊参数
-                if (applyPopupBackdropBlur(pw)) blurApplied[0] = true;
-            }
-            @Override
-            public void onViewDetachedFromWindow(View v) {}
-        });
         pw.showAtLocation(host, Gravity.TOP | Gravity.START, 0, 0);
         // 弹窗真正上屏后再按屏幕坐标反算卡片位置：右侧对齐机型按钮所在标题栏右边（留 14dp），
         // 顶部落在标题栏下沿之下 8dp；用 overlay 实际屏幕原点校正，兼容状态栏/异形屏/不同 ROM 的窗口起点差异。
@@ -1343,8 +1333,7 @@ public class MainActivity extends Activity {
                 cardLp.leftMargin = left - rootLoc[0];
                 cardLp.topMargin = top - rootLoc[1];
                 box.setLayoutParams(cardLp);
-                if (!blurApplied[0]) blurApplied[0] = applyPopupBackdropBlur(pw);
-                // 再等一帧让窗口模糊提交，然后淡入卡片
+                // 面板磨砂由 GlassDrawable 在应用层采样模糊（首帧绘制即带模糊），这里直接等一帧淡入卡片
                 overlay.postOnAnimation(new Runnable() {
                     @Override
                     public void run() {
@@ -1358,29 +1347,6 @@ public class MainActivity extends Activity {
         });
         modelMenuOpen = true;
         if (modelChevron != null) modelChevron.setExpanded(true, true);
-    }
-
-    /**
-     * API 31+ 给机型弹窗窗口打开 30dp 窗后模糊，让半透明面板呈现真实「微透磨砂」；
-     * 低版本或 ROM 不支持时静默跳过，由面板自身半透明底 + 霜面颗粒兜底。
-     */
-    private boolean applyPopupBackdropBlur(PopupWindow pw) {
-        // API 33+ 面板玻璃走应用层 AGSL 实时磨砂（首帧即模糊、不依赖 ROM），不再叠系统窗后模糊，
-        // 否则小米 HyperOS 等 ROM 的窗口模糊淡入仍会造成可见延迟；仅在 31~32 作为兜底。
-        if (Build.VERSION.SDK_INT < 31 || Build.VERSION.SDK_INT >= 33) return false;
-        try {
-            View decor = pw.getContentView().getRootView();
-            if (!(decor.getLayoutParams() instanceof WindowManager.LayoutParams)) return false;
-            WindowManager.LayoutParams lp = (WindowManager.LayoutParams) decor.getLayoutParams();
-            lp.flags |= WindowManager.LayoutParams.FLAG_BLUR_BEHIND;
-            lp.setBlurBehindRadius(dp(30));
-            WindowManager wm = (WindowManager) getSystemService(WINDOW_SERVICE);
-            if (wm == null) return false;
-            wm.updateViewLayout(decor, lp);
-            return true;
-        } catch (Throwable ignored) {
-            return false;
-        }
     }
 
     /** 配置变化时强制收起机型菜单：同时复位弹窗引用、遮罩与下拉箭头，避免残留半展开状态。 */

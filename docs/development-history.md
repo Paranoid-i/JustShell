@@ -850,3 +850,11 @@
 - `GlassDrawable.draw` 去掉 `if (panel) { drawFallback; return; }` 短路：面板与其他玻璃控件一样走 AGSL 分支（`GlassSpec.create(..., panel=true)`，blurDp=20，从 `GlassBackdrop.cropFor(box,...)` 采样工作台底图 + 预览舞台，应用层逐像素模糊/折射）；API<33 或 AGSL 失败仍回退 `drawFallback`。
 - `applyPopupBackdropBlur` 改为仅 API 31~32 生效（`SDK_INT < 31 || SDK_INT >= 33` 直接返回 false），API 33+ 不再叠系统整窗模糊。
 - 版号 3.1.3（build 106）→ 3.1.4（build 107）。
+
+
+## versionCode 108 / 3.1.5 — 面板应用层软件磨砂
+
+- 现象：小米机型上 3.1.4 的 AGSL 面板无模糊（PopupWindow 画布可能非硬件加速或 AGSL 不可用，退回纯半透底）。
+- `GlassDrawable` 新增 `drawPanel/ensurePanelBlur/boxBlur`：`GlassBackdrop.cropFor(host, w, h, pad=16dp)` 取面板屏幕位置的采样底图（工作台 + `sceneSource` 预览舞台），缩到最长边 ≤120px，水平/垂直各两遍半径 `20dp*scale` 的盒式模糊，缓存并按 `GlassBackdrop.version()/loc/w/h` 失效；绘制时 `clipPath(rectPath)` 后铺在 `drawFallback` 半透底/颗粒/描边缓存下方；面板不再走 AGSL 分支。
+- `MainActivity` 移除 `applyPopupBackdropBlur` 方法、attach listener 与 `blurApplied` 逻辑；保留定位完成后 `postOnAnimation` 淡入。
+- 版号 3.1.4（build 107）→ 3.1.5（build 108）。
