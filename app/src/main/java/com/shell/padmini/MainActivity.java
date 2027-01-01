@@ -104,7 +104,7 @@ public class MainActivity extends Activity {
     private PopupWindow modelPopup;
     private boolean modelMenuOpen = false;
     private FrameLayout host;
-    private View menuScrim;
+    private PopupWindow modelScrimPopup;
     private QuickDot quickDot;
     private boolean quickWeChat = false;   // 微信快速分享默认关闭，用户手动开启后持久保留
     private final Handler quickToastHandler = new Handler(Looper.getMainLooper());
@@ -1302,9 +1302,14 @@ public class MainActivity extends Activity {
         } catch (Throwable ignored) {}
     }
 
-    /** 机型菜单展开时的全屏透明触摸层：点机型胶囊关闭菜单时补震动，点其他外部区域只收起。 */
+    /**
+     * 机型菜单展开时的全屏透明触摸层（独立全屏透明 PopupWindow，位于卡片弹窗窗口之下）：
+     * 卡片本身仍保持 3.1.1 的小窗尺寸/位置/窗后模糊，显示效果完全不变。
+     * 点击空白与机型胶囊都由这层全屏窗口自己接管（不再依赖系统把弹窗外触摸透传给下层 Activity），
+     * 因此小米 HyperOS/MIUI 吞掉弹窗外触摸时也能稳定收起。
+     */
     private void showMenuScrim() {
-        if (host == null || menuScrim != null) return;
+        if (host == null || modelScrimPopup != null) return;
         View scrim = new View(this);
         scrim.setClickable(true);
         scrim.setFocusable(false);
@@ -1320,14 +1325,23 @@ public class MainActivity extends Activity {
                                 && y >= loc[1] && y <= loc[1] + modelBtn.getHeight();
                         if (onModelBtn) haptic(modelBtn);
                     }
-                    if (modelPopup != null) modelPopup.dismiss();
+                    PopupWindow p = modelPopup;
+                    if (p != null && p.isShowing()) p.dismiss();
+                    else hideMenuScrim();
                 }
                 return true;
             }
         });
-        menuScrim = scrim;
-        host.addView(scrim, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        PopupWindow sp = new PopupWindow(scrim,
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT, false);
+        sp.setOutsideTouchable(false);
+        sp.setFocusable(false);
+        sp.setTouchable(true);
+        sp.setBackgroundDrawable(new ColorDrawable(0x00000000));
+        sp.setElevation(0);
+        modelScrimPopup = sp;
+        sp.showAtLocation(host, Gravity.TOP | Gravity.START, 0, 0);
     }
 
     /** 配置变化时强制收起机型菜单：同时复位弹窗引用、遮罩与下拉箭头，避免残留半展开状态。 */
@@ -1343,16 +1357,21 @@ public class MainActivity extends Activity {
     }
 
     private void hideMenuScrim() {
-        if (menuScrim != null && host != null) {
-            host.removeView(menuScrim);
+        PopupWindow sp = modelScrimPopup;
+        modelScrimPopup = null;
+        if (sp != null && sp.isShowing()) {
+            sp.dismiss();
         }
-        menuScrim = null;
     }
 
     @Override
     public void onBackPressed() {
         if (modelPopup != null && modelPopup.isShowing()) {
             modelPopup.dismiss();
+            return;
+        }
+        if (modelScrimPopup != null) {
+            hideMenuScrim();
             return;
         }
         super.onBackPressed();

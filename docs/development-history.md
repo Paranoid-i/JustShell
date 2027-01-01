@@ -827,3 +827,12 @@
 - `shell_xiaomi18pro_back.png` 改为 1208×1251（母图 y=815..2065），输出仍为 1568×1568 且底部齐平；顶部留白由 `W - SH` 自动变为 317。
 - 视觉区块取母图模组顶边 y=827 至闪光灯底边 y=1737，中心 y=1282 映射到画布中心 784（背屏整体较 3.1.0 上移 49px，屏幕中心 y=735），横向仍左移 2px 保持屏幕水平居中。
 - 版号 3.1.0（build 103）→ 3.1.1（build 104）。
+
+
+## versionCode 111 / 3.1.8 — 3.1.1 基线 + 全屏透明遮罩窗口
+
+- 基线严格为 v3.1.1（MainActivity/GlassDrawable/Manifest 等），仅改 `showMenuList` 相关遮罩实现：
+  - 字段 `View menuScrim` 改为 `PopupWindow modelScrimPopup`。
+  - `showMenuScrim()` 创建无背景/无模糊/无 dim 的全屏透明 `PopupWindow`（内容 View 带 `ACTION_DOWN` 监听：命中 modelBtn 震动后关闭，否则只关闭），`showAtLocation(host, Gravity.TOP|Gravity.START, 0, 0)`，在 `pw.showAsDropDown(...)` 之前显示。
+  - `hideMenuScrim()` 关闭并置空 `modelScrimPopup`；`onBackPressed` 增加遮罩兜底关闭；卡片的 `applyPopupBackdropBlur`/`panelGlass`/尺寸/位置完全沿用 3.1.1。
+- 版号 3.1.1（104）→ 3.1.8（111），跳过 GitHub 已占用的 3.1.2~3.1.7 标签。
