@@ -827,3 +827,11 @@
 - `shell_xiaomi18pro_back.png` 改为 1208×1251（母图 y=815..2065），输出仍为 1568×1568 且底部齐平；顶部留白由 `W - SH` 自动变为 317。
 - 视觉区块取母图模组顶边 y=827 至闪光灯底边 y=1737，中心 y=1282 映射到画布中心 784（背屏整体较 3.1.0 上移 49px，屏幕中心 y=735），横向仍左移 2px 保持屏幕水平居中。
 - 版号 3.1.0（build 103）→ 3.1.1（build 104）。
+
+
+## versionCode 105 / 3.1.2 — 机型弹窗点空白收起修复
+
+- 旧实现：`showAsDropDown` 的小尺寸非焦点 PopupWindow + `host` 内全屏透明遮罩（`showMenuScrim`）。部分 ROM 不把弹窗外触摸透传给下层窗口，导致空白点击不触发遮罩。
+- 新实现：`FrameLayout overlay` 作为 PopupWindow 内容，窗口 MATCH_PARENT 全屏透明（`showAtLocation(host, Gravity.TOP|START, 0, 0)`）；`scrim` 铺满 overlay 接管所有外部 DOWN（命中 modelBtn 补震动、然后 dismiss）；玻璃卡片 `box` 以边距方式叠在 overlay 内，`overlay.post` 用 `getLocationOnScreen` 的 overlay 原点与 header 位置反算卡片 left/top，兼容状态栏与异形屏；`box.setClickable(true)` 避免卡片内边距点击落到遮罩。
+- 删除 `menuScrim` 字段与 `showMenuScrim/hideMenuScrim`；`dismissModelMenu`、`onBackPressed`、`applyPopupBackdropBlur` 不变。
+- 版号 3.1.1（build 104）→ 3.1.2（build 105）。

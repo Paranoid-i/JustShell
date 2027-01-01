@@ -104,7 +104,6 @@ public class MainActivity extends Activity {
     private PopupWindow modelPopup;
     private boolean modelMenuOpen = false;
     private FrameLayout host;
-    private View menuScrim;
     private QuickDot quickDot;
     private boolean quickWeChat = false;   // 微信快速分享默认关闭，用户手动开启后持久保留
     private final Handler quickToastHandler = new Handler(Looper.getMainLooper());
@@ -1253,10 +1252,45 @@ public class MainActivity extends Activity {
             box.addView(row, lp);
         }
 
+        // 关键修复：把全屏透明触摸层做进弹窗窗口内部，弹窗窗口本身覆盖全屏、卡片在其中按锚点定位。
+        // 旧方案「小尺寸非焦点 PopupWindow + Activity 内遮罩」在部分 ROM 上外部触摸不会透传给下层窗口，
+        // 导致点空白区域收不起弹窗；现在所有外部点击都由同一窗口内的遮罩接管，不再依赖系统 ACTION_OUTSIDE。
+        FrameLayout overlay = new FrameLayout(this);
+        overlay.setBackgroundColor(Color.TRANSPARENT);
+        box.setClickable(true);   // 吃掉卡片内边距区域的点击，避免落到下方遮罩误关闭
+
+        View scrim = new View(this);
+        scrim.setClickable(true);
+        scrim.setFocusable(false);
+        scrim.setOnTouchListener(new View.OnTouchListener() {
+            @Override
+            public boolean onTouch(View v, MotionEvent event) {
+                if (event.getAction() == MotionEvent.ACTION_DOWN) {
+                    if (modelBtn != null) {
+                        int[] loc = new int[2];
+                        modelBtn.getLocationOnScreen(loc);
+                        float x = event.getRawX(), y = event.getRawY();
+                        boolean onModelBtn = x >= loc[0] && x <= loc[0] + modelBtn.getWidth()
+                                && y >= loc[1] && y <= loc[1] + modelBtn.getHeight();
+                        if (onModelBtn) haptic(modelBtn);
+                    }
+                    if (holder[0] != null) holder[0].dismiss();
+                }
+                return true;
+            }
+        });
+        overlay.addView(scrim, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
         int w = dp(190);
-        PopupWindow pw = new PopupWindow(box, w, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, false);
-        // 不使用可聚焦弹窗自己吞掉外部触摸：改为非焦点弹窗 + Activity 内透明遮罩统一接管外部点击，
-        // 这样点顶栏机型胶囊关闭菜单时能明确识别并补发与展开一致的震动反馈，返回键也由 Activity 收起。
+        final FrameLayout.LayoutParams cardLp = new FrameLayout.LayoutParams(
+                w, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        cardLp.gravity = Gravity.TOP | Gravity.START;
+        overlay.addView(box, cardLp);
+
+        final PopupWindow pw = new PopupWindow(overlay,
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT, false);
         pw.setOutsideTouchable(false);
         pw.setFocusable(false);
         pw.setTouchable(true);
@@ -1269,17 +1303,29 @@ public class MainActivity extends Activity {
             public void onDismiss() {
                 modelMenuOpen = false;
                 modelPopup = null;
-                hideMenuScrim();
                 if (modelChevron != null) modelChevron.setExpanded(false, true);
             }
         });
-        // 以标题栏 header 为锚点向下展开：弹窗顶部落在标题栏下沿之下（不再盖住/压住标题栏），
-        // 水平方向右对齐机型按钮右边缘。
-        int rightGap = dp(14);
-        int xoff = header.getWidth() - rightGap - w;
-        if (xoff < dp(12)) xoff = dp(12);
-        showMenuScrim();
-        pw.showAsDropDown(header, xoff, dp(8));
+        pw.showAtLocation(host, Gravity.TOP | Gravity.START, 0, 0);
+        // 弹窗真正上屏后再按屏幕坐标反算卡片位置：右侧对齐机型按钮所在标题栏右边（留 14dp），
+        // 顶部落在标题栏下沿之下 8dp；用 overlay 实际屏幕原点校正，兼容状态栏/异形屏/不同 ROM 的窗口起点差异。
+        overlay.post(new Runnable() {
+            @Override
+            public void run() {
+                if (!pw.isShowing() || header == null) return;
+                int[] rootLoc = new int[2];
+                overlay.getLocationOnScreen(rootLoc);
+                int[] hLoc = new int[2];
+                header.getLocationOnScreen(hLoc);
+                int rightGap = dp(14);
+                int left = hLoc[0] + header.getWidth() - rightGap - w;
+                if (left < hLoc[0] + dp(12)) left = hLoc[0] + dp(12);
+                int top = hLoc[1] + header.getHeight() + dp(8);
+                cardLp.leftMargin = left - rootLoc[0];
+                cardLp.topMargin = top - rootLoc[1];
+                box.setLayoutParams(cardLp);
+            }
+        });
         applyPopupBackdropBlur(pw);
         modelMenuOpen = true;
         if (modelChevron != null) modelChevron.setExpanded(true, true);
@@ -1302,34 +1348,6 @@ public class MainActivity extends Activity {
         } catch (Throwable ignored) {}
     }
 
-    /** 机型菜单展开时的全屏透明触摸层：点机型胶囊关闭菜单时补震动，点其他外部区域只收起。 */
-    private void showMenuScrim() {
-        if (host == null || menuScrim != null) return;
-        View scrim = new View(this);
-        scrim.setClickable(true);
-        scrim.setFocusable(false);
-        scrim.setOnTouchListener(new View.OnTouchListener() {
-            @Override
-            public boolean onTouch(View v, MotionEvent event) {
-                if (event.getAction() == MotionEvent.ACTION_DOWN) {
-                    if (modelBtn != null) {
-                        int[] loc = new int[2];
-                        modelBtn.getLocationOnScreen(loc);
-                        float x = event.getRawX(), y = event.getRawY();
-                        boolean onModelBtn = x >= loc[0] && x <= loc[0] + modelBtn.getWidth()
-                                && y >= loc[1] && y <= loc[1] + modelBtn.getHeight();
-                        if (onModelBtn) haptic(modelBtn);
-                    }
-                    if (modelPopup != null) modelPopup.dismiss();
-                }
-                return true;
-            }
-        });
-        menuScrim = scrim;
-        host.addView(scrim, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-    }
-
     /** 配置变化时强制收起机型菜单：同时复位弹窗引用、遮罩与下拉箭头，避免残留半展开状态。 */
     private void dismissModelMenu() {
         PopupWindow p = modelPopup;
@@ -1338,15 +1356,7 @@ public class MainActivity extends Activity {
         }
         modelPopup = null;
         modelMenuOpen = false;
-        hideMenuScrim();
         if (modelChevron != null) modelChevron.setExpanded(false, false);
-    }
-
-    private void hideMenuScrim() {
-        if (menuScrim != null && host != null) {
-            host.removeView(menuScrim);
-        }
-        menuScrim = null;
     }
 
     @Override
