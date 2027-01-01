@@ -104,6 +104,7 @@ public class MainActivity extends Activity {
     private PopupWindow modelPopup;
     private boolean modelMenuOpen = false;
     private FrameLayout host;
+    private View menuScrim;
     private QuickDot quickDot;
     private boolean quickWeChat = false;   // 微信快速分享默认关闭，用户手动开启后持久保留
     private final Handler quickToastHandler = new Handler(Looper.getMainLooper());
@@ -705,21 +706,19 @@ public class MainActivity extends Activity {
                 getResources().getDisplayMetrics().density, darkUi, selected);
     }
 
-    /** 机型列表等浮层专用：深灰蓝/冷灰蓝微透磨砂面板（应用层背景模糊 + 细霜面颗粒），外框圆角 18dp。 */
+    /** 机型列表等浮层专用：深灰蓝/冷灰蓝微透磨砂面板，窗后模糊 + 细霜面颗粒，外框圆角 18dp。 */
     private Drawable panelGlass(boolean selected) {
         GlassDrawable g = new GlassDrawable(dp(18),
                 getResources().getDisplayMetrics().density, darkUi, selected);
         g.setPanel(true);
-        g.setPanelBlur(true);
         return g;
     }
 
-    /** 机型菜单选中项：同心圆角 12dp（18dp 外框 - 6dp 内边距），微透磨砂品牌蓝选中态（唯一带背景模糊的层级）。 */
+    /** 机型菜单选中项：同心圆角 12dp（18dp 外框 - 6dp 内边距），微透磨砂品牌蓝选中态。 */
     private Drawable menuSelectedBg() {
         GlassDrawable g = new GlassDrawable(dp(12),
                 getResources().getDisplayMetrics().density, darkUi, true);
         g.setPanel(true);
-        g.setPanelBlur(true);
         return g;
     }
 
@@ -1184,33 +1183,6 @@ public class MainActivity extends Activity {
         modelBtn.setCompoundDrawablePadding(dp(4));
     }
 
-    /** 抓取当前工作台整页画面（1/8 缩略软件绘制）并做两轮盒式模糊，用于弹窗的全屏背景模糊。 */
-    private Bitmap captureGlobalBlur() {
-        if (host == null || host.getWidth() <= 0 || host.getHeight() <= 0) return null;
-        try {
-            int sw = Math.max(2, Math.round(host.getWidth() / 8f));
-            int sh = Math.max(2, Math.round(host.getHeight() / 8f));
-            Bitmap small = Bitmap.createBitmap(sw, sh, Bitmap.Config.ARGB_8888);
-            Canvas c = new Canvas(small);
-            c.scale(sw / (float) host.getWidth(), sh / (float) host.getHeight());
-            host.draw(c);
-            int[] px = new int[sw * sh];
-            small.getPixels(px, 0, sw, 0, 0, sw, sh);
-            small.recycle();
-            int radius = Math.max(3,
-                    Math.round(18f * getResources().getDisplayMetrics().density / 8f));
-            for (int pass = 0; pass < 2; pass++) {
-                GlassDrawable.boxBlur(px, sw, sh, radius, true);
-                GlassDrawable.boxBlur(px, sw, sh, radius, false);
-            }
-            Bitmap out = Bitmap.createBitmap(sw, sh, Bitmap.Config.ARGB_8888);
-            out.setPixels(px, 0, sw, 0, 0, sw, sh);
-            return out;
-        } catch (Throwable t) {
-            return null;
-        }
-    }
-
     /**
      * 弹出机型列表：18dp 圆角微透磨砂浮层卡片 + 12dp 同心圆角选中块，当前机型右侧品牌蓝 ✓。
      * 行高统一 42dp，菜单展开时右上角箭头翻转 180° 向上，收起时复位。
@@ -1281,24 +1253,58 @@ public class MainActivity extends Activity {
             box.addView(row, lp);
         }
 
-        // 关键修复：把全屏透明触摸层做进弹窗窗口内部，弹窗窗口本身覆盖全屏、卡片在其中按锚点定位。
-        // 旧方案「小尺寸非焦点 PopupWindow + Activity 内遮罩」在部分 ROM 上外部触摸不会透传给下层窗口，
-        // 导致点空白区域收不起弹窗；现在所有外部点击都由同一窗口内的遮罩接管，不再依赖系统 ACTION_OUTSIDE。
-        FrameLayout overlay = new FrameLayout(this);
-        overlay.setBackgroundColor(Color.TRANSPARENT);
-        // 全局背景模糊：弹窗展开时把当前整页画面缩略快照做软件盒式模糊铺满全屏，
-        // 首帧即模糊、不依赖 ROM 窗口 blur-behind（HyperOS 有淡入延迟），卡片与选中行再叠应用层磨砂。
-        Bitmap globalBlurBmp = captureGlobalBlur();
-        if (globalBlurBmp != null) {
-            ImageView globalBlurView = new ImageView(this);
-            globalBlurView.setScaleType(ImageView.ScaleType.FIT_XY);
-            globalBlurView.setImageBitmap(globalBlurBmp);
-            globalBlurView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            overlay.addView(globalBlurView, new FrameLayout.LayoutParams(
-                    FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-        }
-        box.setClickable(true);   // 吃掉卡片内边距区域的点击，避免落到下方遮罩误关闭
+        int w = dp(190);
+        PopupWindow pw = new PopupWindow(box, w, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, false);
+        // 不使用可聚焦弹窗自己吞掉外部触摸：改为非焦点弹窗 + Activity 内透明遮罩统一接管外部点击，
+        // 这样点顶栏机型胶囊关闭菜单时能明确识别并补发与展开一致的震动反馈，返回键也由 Activity 收起。
+        pw.setOutsideTouchable(false);
+        pw.setFocusable(false);
+        pw.setTouchable(true);
+        pw.setBackgroundDrawable(new ColorDrawable(0x00000000));
+        pw.setElevation(dp(16));
+        holder[0] = pw;
+        modelPopup = pw;
+        pw.setOnDismissListener(new PopupWindow.OnDismissListener() {
+            @Override
+            public void onDismiss() {
+                modelMenuOpen = false;
+                modelPopup = null;
+                hideMenuScrim();
+                if (modelChevron != null) modelChevron.setExpanded(false, true);
+            }
+        });
+        // 以标题栏 header 为锚点向下展开：弹窗顶部落在标题栏下沿之下（不再盖住/压住标题栏），
+        // 水平方向右对齐机型按钮右边缘。
+        int rightGap = dp(14);
+        int xoff = header.getWidth() - rightGap - w;
+        if (xoff < dp(12)) xoff = dp(12);
+        showMenuScrim();
+        pw.showAsDropDown(header, xoff, dp(8));
+        applyPopupBackdropBlur(pw);
+        modelMenuOpen = true;
+        if (modelChevron != null) modelChevron.setExpanded(true, true);
+    }
 
+    /**
+     * API 31+ 给机型弹窗窗口打开 30dp 窗后模糊，让半透明面板呈现真实「微透磨砂」；
+     * 低版本或 ROM 不支持时静默跳过，由面板自身半透明底 + 霜面颗粒兜底。
+     */
+    private void applyPopupBackdropBlur(PopupWindow pw) {
+        if (Build.VERSION.SDK_INT < 31) return;
+        try {
+            View decor = pw.getContentView().getRootView();
+            if (!(decor.getLayoutParams() instanceof WindowManager.LayoutParams)) return;
+            WindowManager.LayoutParams lp = (WindowManager.LayoutParams) decor.getLayoutParams();
+            lp.flags |= WindowManager.LayoutParams.FLAG_BLUR_BEHIND;
+            lp.setBlurBehindRadius(dp(30));
+            WindowManager wm = (WindowManager) getSystemService(WINDOW_SERVICE);
+            if (wm != null) wm.updateViewLayout(decor, lp);
+        } catch (Throwable ignored) {}
+    }
+
+    /** 机型菜单展开时的全屏透明触摸层：点机型胶囊关闭菜单时补震动，点其他外部区域只收起。 */
+    private void showMenuScrim() {
+        if (host == null || menuScrim != null) return;
         View scrim = new View(this);
         scrim.setClickable(true);
         scrim.setFocusable(false);
@@ -1314,79 +1320,14 @@ public class MainActivity extends Activity {
                                 && y >= loc[1] && y <= loc[1] + modelBtn.getHeight();
                         if (onModelBtn) haptic(modelBtn);
                     }
-                    if (holder[0] != null) holder[0].dismiss();
+                    if (modelPopup != null) modelPopup.dismiss();
                 }
                 return true;
             }
         });
-        overlay.addView(scrim, new FrameLayout.LayoutParams(
+        menuScrim = scrim;
+        host.addView(scrim, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-
-        int w = dp(190);
-        final FrameLayout.LayoutParams cardLp = new FrameLayout.LayoutParams(
-                w, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
-        cardLp.gravity = Gravity.TOP | Gravity.START;
-        overlay.addView(box, cardLp);
-
-        final PopupWindow pw = new PopupWindow(overlay,
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT, false);
-        pw.setOutsideTouchable(false);
-        pw.setFocusable(false);
-        pw.setTouchable(true);
-        pw.setBackgroundDrawable(new ColorDrawable(0x00000000));
-        pw.setElevation(dp(16));
-        holder[0] = pw;
-        modelPopup = pw;
-        pw.setOnDismissListener(new PopupWindow.OnDismissListener() {
-            @Override
-            public void onDismiss() {
-                modelMenuOpen = false;
-                modelPopup = null;
-                if (modelChevron != null) modelChevron.setExpanded(false, true);
-            }
-        });
-        // 先把卡片藏起来：窗后模糊参数写入窗口后还需一次窗口重排/合成才生效，
-        // 若直接显示会先出现一帧未模糊的清晰背景再变糊，即肉眼可见的「模糊延迟」。
-        // 流程改为：窗口上屏 → 写入模糊 + 校正卡片位置 → 下一帧再淡入卡片，模糊与卡片同时出现。
-        box.setVisibility(View.INVISIBLE);
-        box.setAlpha(0f);
-        pw.showAtLocation(host, Gravity.TOP | Gravity.START, 0, 0);
-        // 弹窗真正上屏后再按屏幕坐标反算卡片位置：右侧对齐机型按钮所在标题栏右边（留 14dp），
-        // 顶部落在标题栏下沿之下 8dp；用 overlay 实际屏幕原点校正，兼容状态栏/异形屏/不同 ROM 的窗口起点差异。
-        overlay.post(new Runnable() {
-            @Override
-            public void run() {
-                if (!pw.isShowing() || header == null) return;
-                if (!overlay.isLaidOut() || overlay.getWidth() == 0) {
-                    overlay.post(this);   // 等窗口完成首次布局拿到真实屏幕原点再定位
-                    return;
-                }
-                int[] rootLoc = new int[2];
-                overlay.getLocationOnScreen(rootLoc);
-                int[] hLoc = new int[2];
-                header.getLocationOnScreen(hLoc);
-                int rightGap = dp(14);
-                int left = hLoc[0] + header.getWidth() - rightGap - w;
-                if (left < hLoc[0] + dp(12)) left = hLoc[0] + dp(12);
-                int top = hLoc[1] + header.getHeight() + dp(8);
-                cardLp.leftMargin = left - rootLoc[0];
-                cardLp.topMargin = top - rootLoc[1];
-                box.setLayoutParams(cardLp);
-                // 面板磨砂由 GlassDrawable 在应用层采样模糊（首帧绘制即带模糊），这里直接等一帧淡入卡片
-                overlay.postOnAnimation(new Runnable() {
-                    @Override
-                    public void run() {
-                        if (!pw.isShowing() || box.getVisibility() == View.VISIBLE) return;
-                        box.setVisibility(View.VISIBLE);
-                        box.setAlpha(0f);
-                        box.animate().alpha(1f).setDuration(110).start();
-                    }
-                });
-            }
-        });
-        modelMenuOpen = true;
-        if (modelChevron != null) modelChevron.setExpanded(true, true);
     }
 
     /** 配置变化时强制收起机型菜单：同时复位弹窗引用、遮罩与下拉箭头，避免残留半展开状态。 */
@@ -1397,7 +1338,15 @@ public class MainActivity extends Activity {
         }
         modelPopup = null;
         modelMenuOpen = false;
+        hideMenuScrim();
         if (modelChevron != null) modelChevron.setExpanded(false, false);
+    }
+
+    private void hideMenuScrim() {
+        if (menuScrim != null && host != null) {
+            host.removeView(menuScrim);
+        }
+        menuScrim = null;
     }
 
     @Override

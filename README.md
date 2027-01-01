@@ -10,11 +10,11 @@
 把手机 / 平板截图一键合成为带真实机身边框与可调留白的展示图，保存到相册或直接分享给好友。
 </p>
 
-<p align="center"><code>3.1.7</code> · <code>versionCode 110</code> · Android 5.0+（API 21） · 约 3.8MB · 无广告 · 无联网权限</p>
+<p align="center"><code>3.1.1</code> · <code>versionCode 104</code> · Android 5.0+（API 21） · 约 3.8MB · 无广告 · 无联网权限</p>
 
 <p align="center">
   <a href="https://github.com/Paranoid-i/JustShell/releases/latest">
-    <img src="https://img.shields.io/badge/Download-JustShell%203.1.7-3B82F6?style=for-the-badge&logo=android&logoColor=white" alt="Download APK">
+    <img src="https://img.shields.io/badge/Download-JustShell%203.1.1-3B82F6?style=for-the-badge&logo=android&logoColor=white" alt="Download APK">
   </a>
   <a href="https://github.com/Paranoid-i/JustShell/blob/main/LICENSE">
     <img src="https://img.shields.io/badge/License-MIT-111827?style=for-the-badge" alt="License: MIT">
@@ -43,18 +43,18 @@
 
 ## 下载与安装
 
-1. 前往 [Releases](../../releases/latest) 下载最新 `JustShell.apk`（当前为 `3.1.7`，`versionCode 110`）。
+1. 前往 [Releases](../../releases/latest) 下载最新 `JustShell.apk`（当前为 `3.1.1`，`versionCode 104`）。
 2. 在 Android 设备上允许安装未知来源应用后安装。
 3. 首次打开默认进入工作台；点击右上角机型胶囊可切换设备外壳，点击「选择截图」导入图片。
 
 > 系统要求：Android 5.0（API 21）及以上。Android 13（API 33）及以上启用 AGSL 玻璃渲染；
 > 低版本、无硬件加速或 shader 不可用时自动使用软件缓存玻璃回退，功能不受影响。
 
-校验值（3.1.7 APK）：
+校验值（3.1.1 APK）：
 
 ```text
-SHA-256  ccdbd3cac240e2b85a277075d5aab759a404617c2d81f8953d33b98ce6b3959c
-Size     3,869,264 bytes
+SHA-256  f80108c3581013e84ea8b351bf393a46bef7ddc1a83146750825bfe1aa41f6e9
+Size     3,865,168 bytes
 ```
 
 ## 使用方法

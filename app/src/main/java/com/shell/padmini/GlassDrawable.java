@@ -31,7 +31,6 @@ public class GlassDrawable extends Drawable {
     private boolean accent = false;
     private boolean muted = false;
     private boolean panel = false;
-    private boolean panelBlurOn = true;
     private boolean primary = false;
     private boolean pressed = false;
     private int alpha = 255;
@@ -41,8 +40,6 @@ public class GlassDrawable extends Drawable {
     private boolean agslFailed;
     private Bitmap backdropCrop;
     private Bitmap pendingRecycleCrop;
-    private Bitmap panelBlur;
-    private int pbW, pbH, pbGen, pbLocX, pbLocY, pbPad;
     private int cropW, cropH, cropPad, cropGen, cropLocX, cropLocY;
     private int lastW, lastH;
     private float lastRadius;
@@ -108,13 +105,6 @@ public class GlassDrawable extends Drawable {
         rebuild();
     }
 
-    /** 面板是否绘制应用层背景模糊；false 表示清透/烟熏半透玻璃（不采样模糊）。 */
-    public void setPanelBlur(boolean b) {
-        if (panelBlurOn == b) return;
-        panelBlurOn = b;
-        invalidateSelf();
-    }
-
     private void rebuild() {
         if (cache != null) {
             cache.recycle();
@@ -151,16 +141,14 @@ public class GlassDrawable extends Drawable {
         Rect b = getBounds();
         if (b.isEmpty()) return;
         int w = b.width(), h = b.height();
-        View host = explicitHost;
-        if (host == null && getCallback() instanceof View) host = (View) getCallback();
-
-        // 弹窗/浮层面板：不走 AGSL（独立 PopupWindow 窗口可能不是硬件加速画布，AGSL 失效后只剩纯色半透底），
-        // 改为应用层软件磨砂：从工作台采样底图 -> 降采样 -> 多次盒式模糊 -> 铺在面板半透底/颗粒/描边下方。
-        // 纯 Java 实现，首帧即模糊、跨机型一致，不依赖 ROM 的窗口 blur-behind（HyperOS 有淡入延迟）。
+        // 弹窗/浮层使用窗口级 blur-behind + 半透明底：不走 AGSL 静态底图合成，
+        // 否则独立窗口里看不到真实窗后内容，会变成一块不透的平板色。
         if (panel) {
-            drawPanel(canvas, b, w, h, host);
+            drawFallback(canvas);
             return;
         }
+        View host = explicitHost;
+        if (host == null && getCallback() instanceof View) host = (View) getCallback();
 
         if (!agslFailed && Build.VERSION.SDK_INT >= 33 && canvas.isHardwareAccelerated()
                 && host != null && w > 0 && h > 0) {
@@ -217,89 +205,6 @@ public class GlassDrawable extends Drawable {
             pendingRecycleCrop.recycle();
         }
         pendingRecycleCrop = null;
-    }
-
-    /** 弹窗面板：先画应用层模糊背景（裁剪到圆角），再叠半透色/霜面颗粒/描边缓存。 */
-    private void drawPanel(Canvas canvas, Rect b, int w, int h, View host) {
-        Bitmap blur = panelBlurOn ? ensurePanelBlur(host, w, h) : null;
-        if (blur != null && !blur.isRecycled()) {
-            canvas.save();
-            canvas.translate(b.left, b.top);
-            canvas.clipPath(rectPath);
-            bitmapPaint.setAlpha(255);
-            canvas.drawBitmap(blur, null,
-                    new RectF(-pbPad, -pbPad, w + pbPad, h + pbPad), bitmapPaint);
-            canvas.restore();
-        }
-        drawFallback(canvas);
-    }
-
-    /** 面板模糊底图：按面板在屏幕中的位置从工作台采样底图（含预览舞台）后做快速盒式模糊。 */
-    private Bitmap ensurePanelBlur(View host, int w, int h) {
-        if (host == null || w <= 0 || h <= 0 || !host.isAttachedToWindow()) return null;
-        int[] loc = new int[2];
-        host.getLocationOnScreen(loc);
-        if (loc[0] == 0 && loc[1] == 0) return null;
-        int gen = GlassBackdrop.version();
-        if (panelBlur != null && !panelBlur.isRecycled() && pbW == w && pbH == h
-                && pbGen == gen && pbLocX == loc[0] && pbLocY == loc[1]) {
-            return panelBlur;
-        }
-        int pad = Math.round(16f * density);
-        Bitmap crop = GlassBackdrop.cropFor(host, w, h, pad);
-        if (crop == null || crop.isRecycled()) return null;
-        int cw = crop.getWidth(), ch = crop.getHeight();
-        float scale = Math.min(1f, 120f / Math.max(cw, ch));
-        int sw = Math.max(2, Math.round(cw * scale));
-        int sh = Math.max(2, Math.round(ch * scale));
-        Bitmap small = Bitmap.createScaledBitmap(crop, sw, sh, true);
-        crop.recycle();
-        int[] px = new int[sw * sh];
-        small.getPixels(px, 0, sw, 0, 0, sw, sh);
-        small.recycle();
-        int radius = Math.max(2, Math.round(20f * density * scale));
-        for (int pass = 0; pass < 2; pass++) {
-            boxBlur(px, sw, sh, radius, true);
-            boxBlur(px, sw, sh, radius, false);
-        }
-        Bitmap out = Bitmap.createBitmap(sw, sh, Bitmap.Config.ARGB_8888);
-        out.setPixels(px, 0, sw, 0, 0, sw, sh);
-        if (panelBlur != null && panelBlur != out && !panelBlur.isRecycled()) panelBlur.recycle();
-        panelBlur = out;
-        pbW = w; pbH = h; pbGen = gen; pbLocX = loc[0]; pbLocY = loc[1]; pbPad = pad;
-        return panelBlur;
-    }
-
-    /** 一维滑动窗口盒式模糊（水平/垂直），ARGB 四通道同时处理。 */
-    static void boxBlur(int[] px, int w, int h, int r, boolean horizontal) {
-        int len = horizontal ? w : h;
-        int lines = horizontal ? h : w;
-        int[] line = new int[len];
-        int[] tmp = new int[len];
-        for (int l = 0; l < lines; l++) {
-            for (int i = 0; i < len; i++) {
-                line[i] = horizontal ? px[l * w + i] : px[i * w + l];
-            }
-            int a = 0, rr = 0, g = 0, bb = 0;
-            int win = r * 2 + 1;
-            for (int i = -r; i <= r; i++) {
-                int c = line[Math.max(0, Math.min(len - 1, i))];
-                a += (c >>> 24) & 0xFF; rr += (c >> 16) & 0xFF;
-                g += (c >> 8) & 0xFF; bb += c & 0xFF;
-            }
-            for (int i = 0; i < len; i++) {
-                tmp[i] = ((a / win) << 24) | ((rr / win) << 16) | ((g / win) << 8) | (bb / win);
-                int outC = line[Math.max(0, Math.min(len - 1, i - r))];
-                int inC = line[Math.max(0, Math.min(len - 1, i + r + 1))];
-                a += ((inC >>> 24) & 0xFF) - ((outC >>> 24) & 0xFF);
-                rr += ((inC >> 16) & 0xFF) - ((outC >> 16) & 0xFF);
-                g += ((inC >> 8) & 0xFF) - ((outC >> 8) & 0xFF);
-                bb += (inC & 0xFF) - (outC & 0xFF);
-            }
-            for (int i = 0; i < len; i++) {
-                if (horizontal) px[l * w + i] = tmp[i]; else px[i * w + l] = tmp[i];
-            }
-        }
     }
 
     /** 回退：本地软件位图光学玻璃（暗色同样使用低透明基底 + 0.75dp 对角菲涅尔描边）。 */
